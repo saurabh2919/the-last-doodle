@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Last Doodle · Motion studies</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e9dfcb;
+      color: #222939;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      font:
+        16px Georgia,
+        serif;
+      padding: 3vw;
+    }
+    main {
+      width: min(1080px, 100%);
+      background: #fffae9;
+      border: 2px solid;
+      border-radius: 6px;
+      box-shadow: 5px 6px #232939;
+    }
+    header,
+    footer,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+      padding: 18px 4%;
+    }
+    h1 {
+      font: bold italic clamp(24px, 4vw, 48px) Georgia;
+      margin: 0;
+      letter-spacing: -0.05em;
+    }
+    h1 span {
+      color: #c73f33;
+    }
+    small,
+    button {
+      font:
+        bold 14px "Courier New",
+        monospace;
+    }
+    small {
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-block: 2px solid;
+    }
+    button {
+      cursor: pointer;
+      background: none;
+      color: inherit;
+      border: 2px solid;
+      border-radius: 5px;
+      padding: 10px 15px;
+    }
+    button:hover {
+      background: #ffe499;
+    }
+    button[aria-pressed="true"] {
+      background: #ffca47;
+      box-shadow: 2px 3px #222939;
+    }
+    p {
+      flex-basis: 100%;
+      margin: 6px 0;
+      font-size: clamp(16px, 2vw, 21px);
+      line-height: 1.4;
+    }
+    @media (max-width: 650px) {
+      button {
+        padding: 8px;
+        font-size: 12px;
+      }
+      nav {
+        gap: 6px;
+      }
+      small {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>The Last <span>Doodle</span></h1>
+      <small>01 / The Forgotten Classroom</small>
+    </header>
+    <canvas
+      width="2200"
+      height="1000"
+      aria-label="Living Scribble and the bosses of the sketchbook."
+    ></canvas>
+    <footer>
+      <nav aria-label="Animation studies">
+        <button>01 Cast</button><button>02 Parry</button
+        ><button>03 Shield</button>
+        <button>04 Bosses</button>
+      </nav>
+      <a href="play.html" style="color:inherit">Play training</a>
+      <button id="pause">Pause</button>
+      <p aria-live="polite"></p>
+    </footer>
+  </main>
+  <script src="studies.js"></script>
+</html>

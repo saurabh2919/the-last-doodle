@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  base: "./",
+  build: { rollupOptions: { input: "play.html" } },
+  // Keep the original motion studies usable via file:// as well.
+  plugins: [{
+    name: "include-studies",
+    generateBundle() {
+      for (const fileName of ["index.html", "studies.js"]) {
+        this.emitFile({ type: "asset", fileName, source: readFileSync(fileName) });
+      }
+    },
+  }],
+});

@@ -1,0 +1,12 @@
+{
+  "name": "the-last-doodle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open /play.html",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {"phaser":"3.90.0"},
+  "devDependencies": {"vite":"7.3.8"}
+}
