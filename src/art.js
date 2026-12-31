@@ -9,7 +9,7 @@ export const ledges = [
   [712, 152, 166],
 ];
 
-function paint(scene, key, w, h, draw) {
+export function paint(scene, key, w, h, draw) {
   const texture = scene.textures.createCanvas(key, w, h);
   const c = texture.context;
   c.lineCap = c.lineJoin = "round";
@@ -22,7 +22,7 @@ function line(c, d, width = 2, color = ink) {
   c.strokeStyle = color;
   c.stroke(new Path2D(d));
 }
-function page(c, drill) {
+function page(c, { layout, arena, drill }) {
   c.fillStyle = paper;
   c.fillRect(0, 0, 960, 540);
   for (let y = 25; y < 540; y += 28) line(c, "M0 " + y + "h960", 1, "#bdd6dc");
@@ -35,10 +35,14 @@ function page(c, drill) {
   }
   c.fillStyle = ink;
   c.font = "bold italic 28px Georgia";
-  c.fillText(drill ? "Parry practice" : "Training page", 94, 52);
+  c.fillText(arena ? "Boss arena" : drill ? "Parry practice" : "Training page", 94, 52);
   c.font = "italic 18px Georgia";
-  c.fillText(drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all three stars.", 95, 82);
+  c.fillText(arena ? "The Forgotten Classroom" : drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all three stars.", 95, 82);
   line(c, "M93 60 Q172 55 264 61", 2, "#ce4935");
+  if (arena) {
+    classroom(c, layout[0]);
+    return;
+  }
   c.save();
   c.globalAlpha = 0.26;
   line(
@@ -49,7 +53,7 @@ function page(c, drill) {
   c.font = "italic bold 25px Georgia";
   c.fillText("a² + b² = c²", 736, 360);
   c.restore();
-  for (const [x, y, w] of drill ? ledges.slice(0, 1) : ledges) {
+  for (const [x, y, w] of layout) {
     c.fillStyle = "#96cfc0";
     c.fillRect(x, y, w, 12);
     line(c, "M" + x + " " + y + "h" + w + "v12h-" + w + "Z", 3);
@@ -57,6 +61,41 @@ function page(c, drill) {
       line(c, "M" + (x + i) + " " + (y + 2) + "l-6 8", 1, "#426368");
   }
 }
+
+// Cache these construction marks and the ruler with the rest of the notebook.
+function classroom(c, [x, y, w]) {
+  c.save();
+  c.globalAlpha = 0.22;
+  c.font = "italic bold 21px Georgia";
+  c.fillText("A", 108, 166);
+  c.fillText("B", 104, 300);
+  c.fillText("C", 285, 299);
+  line(c, "M126 162 L125 280 284 281 Z M126 263h16v17 M244 281q0 -13 9 -23");
+  line(c, "M123 164L282 283 M130 158v96 M146 284l132 -1", 1);
+  c.fillText("a² + b² = c²", 149, 321);
+  c.translate(796, 309);
+  c.rotate(-0.13);
+  c.beginPath();
+  c.arc(0, 0, 79, 0, Math.PI * 2);
+  c.stroke();
+  line(c, "M-91 0H91 M0 -91V91 M-79 0L-40 -68H40L79 0 40 68H-40Z M0 0L40 -68 M25 0Q25 -15 12 -22");
+  c.fillText("60°", 30, -12);
+  c.setLineDash([5, 6]);
+  line(c, "M-40 -68L40 68 M-40 68L40 -68", 1);
+  c.restore();
+
+  c.fillStyle = "#f8ce71";
+  c.fillRect(x, y, w, 23);
+  line(c, `M${x} ${y}h${w}v23h-${w}Z`, 3);
+  c.fillStyle = ink;
+  c.font = "bold 11px monospace";
+  for (let i = 0; i < w; i += 8) {
+    const major = i % 80 === 0;
+    line(c, `M${x+i} ${y}v${major ? 16 : i % 40 ? 6 : 10}`, 1.4);
+    if (major) c.fillText(i / 80, x+i+4, y+20);
+  }
+}
+
 // One full cycle takes two steps. Each planted foot travels half this distance.
 export const RUN_DISTANCE = 96;
 export const RUN_FRAMES = 24;
@@ -134,9 +173,9 @@ function scribble(c, i, pose) {
     c.fill();
   }
 }
-export function prepareArt(scene, drill) {
-  paint(scene, "page", 960, 540, (c) => page(c, drill));
-  if (drill) {
+export function prepareArt(scene, options) {
+  paint(scene, "page", 960, 540, (c) => page(c, options));
+  if (options.drill || options.arena) {
     for (let i = 0; i < REDRAW_FRAMES; i++)
       paint(scene, "redraw" + i, 112, 84, (c) => scribble(c, i, "redraw"));
     for (const full of [true, false]) {

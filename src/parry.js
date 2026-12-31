@@ -1,3 +1,8 @@
+import { AimedShot } from "./attacks/aimed.js";
+import { GroundSweep } from "./attacks/sweep.js";
+import { LaneRain } from "./attacks/rain.js";
+import { BouncingShot } from "./attacks/bounce.js";
+
 export const PRACTICE_GOAL = 10;
 
 // Times are milliseconds. Cooldown starts when the attempt resolves.
@@ -17,7 +22,7 @@ export class Parry {
     this.readyAt = 0;
   }
 
-  update(now, pressed, distance = Infinity, striped = false) {
+  prepare(now, pressed) {
     if (this.started !== null && now - this.started >= ACTIVE) {
       this.readyAt = this.started + ACTIVE + MISS_LOCK;
       this.started = null;
@@ -25,8 +30,12 @@ export class Parry {
     if (pressed && now >= this.readyAt && this.started === null)
       this.started = now;
 
+    return this.started === null ? BODY : RADIUS;
+  }
+
+  resolve(now, distance, striped, radius) {
     // Test the outer ring before the body, independent of facing.
-    if (this.started !== null && distance <= RADIUS + BALL) {
+    if (this.started !== null && distance <= RADIUS + radius) {
       const perfect = now - this.started < PERFECT;
       this.started = null;
       if (striped) {
@@ -36,7 +45,7 @@ export class Parry {
       this.readyAt = now + (perfect ? 0 : HIT_LOCK);
       return perfect ? "perfect" : "parry";
     }
-    if (distance <= BODY + BALL) return "hit";
+    if (distance <= BODY + radius) return "hit";
   }
 }
 
@@ -47,11 +56,21 @@ export class Practice {
     this.parry = new Parry();
     this.ring = scene.add.graphics();
     this.trail = scene.add.graphics();
-    this.ball = scene.add.image(0, 0, "pinkStar");
+    if (scene.boss) {
+      this.attack = new BouncingShot(scene.boss, BALL);
+      this.rain = new LaneRain(scene, BALL);
+      this.sweep = new GroundSweep(scene);
+      this.aimed = scene.boss.attacks.aimed ? new AimedShot(scene) : null;
+      this.waves = { rain: this.rain, sweep: this.sweep, aimed: this.aimed };
+      for (const [name, Shape] of Object.entries(scene.boss.attacks.shapes ?? {}))
+        this.waves[name] = new Shape(scene);
+    }
+    this.ball = scene.add.image(0, 0, this.attack?.style.texture ?? "pinkStar");
     this.feedback = scene.add.text(480, 172, "", {
       font: "bold italic 36px Georgia", color: "#212839"
     }).setOrigin(0.5);
-    this.reset();
+    if (this.attack) this.feedback.setPosition(272, 145).setFontSize(26);
+    // GamePage.resetRun initializes practice after boss health is ready.
   }
 
   reset() {
@@ -61,6 +80,14 @@ export class Practice {
     this.striped = false;
     this.nextShot = this.scene.time.now + 950;
     this.returning = false;
+    this.wave?.reset();
+    this.wave = null;
+    const boss = this.scene.boss;
+    if (boss) {
+      this.pickAttack = boss.attacks.createAttackPicker();
+      this.nextAttack = this.pickAttack(boss.health.hp);
+    }
+    this.side = 0;
     this.ball.setVisible(false);
     this.feedback.setText("");
     this.ring.clear();
@@ -84,9 +111,54 @@ export class Practice {
     this.feedback.setText(this.striped ? "Block or dodge!" : "");
   }
 
-  impact(result, x, y, now) {
+  scheduleBoss(now, outcome) {
+    const { attacks, health } = this.scene.boss;
+    if (!health.hp) return;
+    const next = this.pickAttack(health.hp);
+    this.nextAttack = next;
+    // nextShot is the launch deadline for a bounce and the warning start for waves.
+    const { recovery } = attacks.phase(health.hp);
+    const pause = next === "polygon"
+      ? Math.max(recovery[outcome], recovery.beforePolygon ?? 0)
+      : recovery[outcome];
+    this.nextShot = now + pause + (next === "bounce" ? attacks.bounce.warning : 0);
+  }
+
+  bossTurn(now, dt, target, reach) {
+    const boss = this.scene.boss;
+    const wave = this.wave;
+    if (wave) {
+      const contact = wave.advance(now, dt, reach);
+      if (!wave.active) {
+        this.wave = null;
+        this.scheduleBoss(now, wave.hit ? "hurt" : "dodge");
+        this.feedback.setText("");
+      }
+      return contact;
+    }
+    const until = this.nextShot - now;
+    const { bounce } = boss.attacks;
+    const next = this.nextAttack;
+    if (next === "bounce") {
+      if (until > bounce.warning) return null;
+      // Keep the firing hand fixed throughout the warning, even if Scribble dashes.
+      if (!this.side) this.side = target.x < boss.sprite.x ? -1 : 1;
+      boss.windUp(until > 0 ? 1 - until / bounce.warning : 0, this.side, bounce.color);
+      if (until > 0) return null;
+      this.attack.launch(this, target, this.side);
+      this.side = 0;
+    } else {
+      if (until > 0) return null;
+      this.feedback.setText("");
+      this.wave = this.waves[next];
+      this.wave.start(now, target.x);
+    }
+    return null;
+  }
+
+  impact(result, x, y, now, projectile) {
     // Project the incoming direction onto the ring, even on a late frame.
-    const angle = Math.atan2(this.ball.y - y, this.ball.x - x);
+    const angle = Math.atan2(projectile.y - y, projectile.x - x);
     this.scene.impactDust(impacts[result].particles,
       x + RADIUS * Math.cos(angle), y + RADIUS * Math.sin(angle), angle);
     this.flash = result;
@@ -127,16 +199,30 @@ export class Practice {
     if (this.drill && !ball.visible && now >= this.nextShot && this.score < PRACTICE_GOAL)
       this.launch(x, y);
 
+    const { boss, previewHit } = this.scene;
+    const reach = p.prepare(now, pressed);
+    const hazard = boss && boss.health.hp && !ball.visible && !previewHit
+      ? this.bossTurn(now, dt, body.center, reach) : null;
+
     if (ball.visible) {
-      const travel = (this.returning ? 780 : 310) * Math.min(dt, 50) / 1000;
-      ball.x += this.vx * travel;
-      ball.y += this.vy * travel;
-      this.trail.lineStyle(4, this.returning ? impacts[this.flash].color : this.striped ? 0x212839 : 0xed5891, 0.7)
-        .lineBetween(ball.x, ball.y, ball.x - 48*this.vx, ball.y - 48*this.vy);
-      if (ball.x < -20 || ball.x > 980 || ball.y < -20 || ball.y > 560) {
+      let finished;
+      if (this.attack) {
+        finished = this.attack.advance(this, dt, body.center);
+      } else {
+        const travel = (this.returning ? 780 : 310) * Math.min(dt, 50) / 1000;
+        ball.x += this.vx * travel;
+        ball.y += this.vy * travel;
+        finished = ball.x < -20 || ball.x > 980 || ball.y < -20 || ball.y > 560;
+      }
+      if (finished) {
         ball.setVisible(false);
-        this.nextShot = now + 500;
+        if (boss) this.scheduleBoss(now, this.returning ? "returned" : "dodge");
+        else this.nextShot = now + 500;
         if (this.striped) this.feedback.setText("Dodged!");
+        if (boss) this.feedback.setText(boss.health.hp ? "" : "Page complete!");
+      } else {
+        this.trail.lineStyle(4, this.returning ? impacts[this.flash].color : this.striped ? 0x212839 : this.attack?.style.color ?? 0xed5891, 0.7)
+          .lineBetween(ball.x, ball.y, ball.x - 48*this.vx, ball.y - 48*this.vy);
       }
     }
 
@@ -147,32 +233,71 @@ export class Practice {
       this.nextShot = now + 1100;
     }
 
-    const distance = ball.visible && !this.returning && !this.scene.hit.protected(now)
-      ? Math.hypot(ball.x - x, ball.y - y) : Infinity;
-    const result = p.update(now, pressed, distance, this.striped);
-    if (impacts[result]) this.impact(result, x, y, now);
+    // Resolve the nearest live projectile once per frame, including a whole rain wave.
+    const sweeping = this.sweep?.active;
+    const projectile = hazard || ball;
+    const shape = this.wave?.kind ? this.wave : null;
+    const striped = shape ? hazard === shape.edge : !!hazard || this.striped;
+    const distance = (hazard || (ball.visible && !this.returning)) && !this.scene.hit.protected(now)
+      ? Math.hypot(projectile.x - x, projectile.y - y) : Infinity;
+    const result = p.resolve(now, distance, striped, sweeping ? 0 : this.wave?.radius ?? BALL);
+    if (impacts[result]) this.impact(result, x, y, now, projectile);
     if (result === "hit" || result === "broken") {
-      ball.setVisible(false);
-      this.nextShot = now + 1100;
-      this.scene.hit.begin(now, this.vx, this.vy);
-      this.feedback.setText(this.striped ? "Dodge stripes!" : now < p.readyAt ? "Too early!" : "Missed!");
+      if (shape) {
+        const length = distance || 1;
+        this.scene.hit.begin(now, (x - hazard.x) / length, (y - hazard.y) / length);
+        shape.reset();
+        this.wave = null;
+        this.scheduleBoss(now, "hurt");
+        this.feedback.setText(striped ? "Avoid the stripes!" : "Parry pink!");
+      } else if (this.aimed?.active) {
+        this.scene.hit.begin(now, this.aimed.vx, this.aimed.vy);
+        this.aimed.reset();
+        this.wave = null;
+        this.scheduleBoss(now, "hurt");
+        this.feedback.setText("Block or dodge!");
+      } else if (sweeping) {
+        // Keep sliding past Scribble, dealing at most one hit per sweep.
+        this.sweep.hit = true;
+        this.scene.hit.begin(now, this.sweep.direction, 0);
+        this.feedback.setText(this.sweep.style.hitMessage);
+        if (!this.scene.health.hp) this.sweep.reset();
+      } else {
+        projectile.setVisible(false);
+        if (!hazard && boss) this.scheduleBoss(now, "hurt");
+        else if (!hazard) this.nextShot = now + 1100;
+        this.scene.hit.begin(now, hazard ? 0 : this.vx, hazard ? 1 : this.vy);
+        this.feedback.setText(striped ? "Dodge stripes!" : now < p.readyAt ? "Too early!" : "Missed!");
+        if (hazard && !this.scene.health.hp) this.rain.reset();
+      }
       if (result === "hit") dust.explode(10, x, y);
     } else if (result) {
+      if (shape) {
+        // Reuse the normal homing return. Damage still requires contact with the boss.
+        ball.setTexture(this.attack.style.texture).setPosition(hazard.x, hazard.y).setVisible(true);
+        shape.breakApart();
+        this.wave = null;
+      } else {
+        this.vx *= -1;
+        this.vy *= -1;
+      }
       this.returning = true;
-      this.vx *= -1;
-      this.vy *= -1;
       this.score++;
       this.ink = Math.min(100, this.ink + (result === "perfect" ? 50 : 34));
       this.feedback.setText(result === "perfect" ? "Perfect!" : "Parried!");
     }
 
     this.drawRing(now, x, y);
-    if (!this.drill) return;
-    counter.setText(this.score + " / " + PRACTICE_GOAL + " PARRIES    INK " + this.ink + "%");
-    const cue = !this.striped && ball.visible && !this.returning && distance < 126 && now >= p.readyAt && p.started === null;
+    if (!this.drill && !boss) return;
+    // A bouncing star can travel farther than its straight-line distance to the ring.
+    const cueDistance = boss ? 114 : 126;
+    const cue = !this.striped && ball.visible && !this.returning &&
+      distance < cueDistance && now >= p.readyAt && p.started === null;
     if (cue) this.feedback.setText("E").setColor("#bd285a");
     else if (this.feedback.text === "E") this.feedback.setText("");
     if (!cue) this.feedback.setColor("#212839");
+    if (!this.drill) return;
+    counter.setText(this.score + " / " + PRACTICE_GOAL + " PARRIES    INK " + this.ink + "%");
     hint.setText(this.scene.drawing.message || (this.score >= PRACTICE_GOAL ? "Page complete!   Press R to try again."
       : this.striped && ball.visible ? "Drag a shield across the striped shot’s path or dodge!"
       : now < p.readyAt ? "Recovering…"

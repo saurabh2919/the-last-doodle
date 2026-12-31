@@ -3,10 +3,10 @@ const SNAP = Math.tan(10 * Math.PI / 180);
 const MIN_LENGTH = 8;
 const TOP = 96, BOTTOM = 464;
 
-// Measure along the stroke in pixels. Cut out the interval inside Scribble.
-function clearSpans(x, y, ux, uy, length, body) {
-  let enter = 0, exit = length;
-  const whole = [[0, length]];
+// Measure along the stroke in pixels. Cut out the interval inside each character.
+function clearSpans(x, y, ux, uy, length, body, from = 0) {
+  let enter = from, exit = length;
+  const whole = [[from, length]];
   for (const [origin, direction, min, max] of [
     [x, ux, body.left - 5, body.right + 5],
     [y, uy, body.top - 5, body.bottom + 5],
@@ -19,10 +19,11 @@ function clearSpans(x, y, ux, uy, length, body) {
     enter = Math.max(enter, Math.min(a, b));
     exit = Math.min(exit, Math.max(a, b));
   }
-  return enter < exit ? [[0, enter], [exit, length]] : whole;
+  return enter < exit ? [[from, enter], [exit, length]] : whole;
 }
 
-function plan(start, pointer, body, ink) {
+function plan(start, pointer, scene) {
+  const ink = scene.practice.ink;
   const { x, y } = start;
   const dx = pointer.x - x;
   let dy = Math.max(TOP, Math.min(BOTTOM, pointer.y)) - y;
@@ -32,7 +33,12 @@ function plan(start, pointer, body, ink) {
   let used = 0;
   if (length >= MIN_LENGTH) {
     const ux = dx / length, uy = dy / length;
-    for (const [a, b] of clearSpans(x, y, ux, uy, length, body)) {
+    let spans = clearSpans(x, y, ux, uy, length, scene.body);
+    if (scene.boss) {
+      spans = spans.flatMap(([a, b]) =>
+        clearSpans(x, y, ux, uy, b, scene.boss.bounds, a));
+    }
+    for (const [a, b] of spans) {
       const size = Math.min(b - a, ink * PIXELS_PER_INK - used);
       if (size < MIN_LENGTH) continue;
       parts.push({
@@ -68,7 +74,8 @@ function stroke(g, { x, y, dx, dy }) {
 }
 
 export class Drawing {
-  constructor(scene) {
+  constructor(scene, emptyHint = "Parry a pink star to earn ink.") {
+    this.emptyHint = emptyHint;
     this.scene = scene;
     this.lines = [];
     this.preview = scene.add.graphics().setAlpha(0.48);
@@ -79,7 +86,7 @@ export class Drawing {
     scene.input.on("pointerup", p => {
       if (this.start?.id !== p.id || p.button !== 0) return;
       if (scene.health.hp) {
-        const { parts, cost } = plan(this.start, p, scene.body, scene.practice.ink);
+        const { parts, cost } = plan(this.start, p, scene);
         for (const part of parts) this.add(part);
         scene.practice.ink -= cost;
       }
@@ -129,10 +136,10 @@ export class Drawing {
     if (!this.start) return;
     const s = this.scene;
     const ink = s.practice.ink;
-    const { parts, cost, horizontal } = plan(this.start, s.input.activePointer, s.body, ink);
+    const { parts, cost, horizontal } = plan(this.start, s.input.activePointer, s);
     this.preview.clear();
     for (const part of parts) stroke(this.preview, part);
-    this.message = ink * PIXELS_PER_INK < MIN_LENGTH ? "Parry a pink star to earn ink."
+    this.message = ink * PIXELS_PER_INK < MIN_LENGTH ? this.emptyHint
       : !cost ? "Drag in open space to draw."
       : (horizontal ? "Platform + shield" : "Shield only") + "   /   " + cost + "% ink";
   }

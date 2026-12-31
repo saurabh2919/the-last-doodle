@@ -40,8 +40,9 @@ export class Health {
     const s = this.scene;
     const age = now - this.diedAt;
     s.practice.trail.clear();
-    s.practice.feedback.setText(age < REDRAW ? "Erased!" : "Try again!");
-    s.hint.setText("Redrawing Scribble…   /   Press R to restart now.");
+    s.practice.feedback.setText(s.boss || age < REDRAW ? "Erased!" : "Try again!");
+    s.hint.setText(s.boss ? "Press R to retry or choose a practice page above."
+      : "Redrawing Scribble…   /   Press R to restart now.");
     if (age < UNWIND) {
       s.practice.ring.clear();
       s.practice.drawRing(now, s.body.center.x, s.body.center.y);
@@ -63,8 +64,8 @@ export class Health {
         .setPosition(s.body.center.x, s.body.bottom - 3)
         .setVisible(true);
     }
-    this.smudge.setAlpha((FINISH - age) / (FINISH - SCATTER));
-    if (age < REDRAW) {
+    this.smudge.setAlpha(Math.max(s.boss ? 0.45 : 0, (FINISH - age) / (FINISH - SCATTER)));
+    if (s.boss || age < REDRAW) {
       s.sprite.setVisible(false);
     } else if (age < FINISH) {
       const progress = (age - REDRAW) / (FINISH - REDRAW);

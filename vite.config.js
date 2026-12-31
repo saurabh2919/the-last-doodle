@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [{
     name: "include-studies",
     generateBundle() {
-      for (const fileName of ["index.html", "studies.js"]) {
+      for (const fileName of ["index.html", "sketch.js", "studies.js"]) {
         this.emitFile({ type: "asset", fileName, source: readFileSync(fileName) });
       }
     },

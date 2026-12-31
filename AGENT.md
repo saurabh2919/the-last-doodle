@@ -1,0 +1,40 @@
+# Working on The Last Doodle
+
+Read [README.md](README.md) for setup, [GAME_BRIEF.md](GAME_BRIEF.md) for the current design and plans, and [ARCHITECTURE.md](ARCHITECTURE.md) for the flow of a frame. Check the relevant source and existing diff before editing. User instructions and deliberate design changes take priority over these project conventions.
+
+## Keep changes easy to learn from
+
+- The creator knows JavaScript and is learning game development. Explain a change through its entry point, the state it changes and how to try it. Mention the relevant file and function.
+- Use the existing JavaScript ES modules, Phaser 3 Arcade Physics, Canvas and Vite. Prefer small named functions and classes with clear responsibilities. Match nearby formatting, use descriptive names and comment on the reason for tricky math or timing.
+- Keep the change scoped. Preserve unrelated edits. Avoid adding packages, engines, global state or a custom framework for features Phaser already supports. Edit source files and leave generated files in dist/ alone. Keep the lockfile in sync with dependency changes.
+- Keep working changes local unless the user requests a commit, push or deployment.
+
+## Choose the owner of a change
+
+- The Phaser scene in src/main.js wires systems together, reads controls, moves the player and coordinates resets. Keep detailed attack logic out of the scene.
+- Keep reusable movement and contact calculations in src/attacks/. They may use the boss interface, never a specific boss import or an assumption about its maximum HP.
+- Keep encounter art, attack order, hints and phase tuning in src/bosses/. The boss owns its pose, launch point, damage response and contact shape. A new look for an existing attack belongs here.
+- Use src/parry.js for parry timing, practice shots and resolving contacts. Use src/hit.js for reactions and protection, src/health.js for player hearts and death, and src/drawing.js for ink spending and stroke collisions. Avoid applying damage or rewards twice.
+- Share reusable art through src/art.js or sketch.js. Keep scripted experiments in studies.js separate from playable code. Only Scribble has the moving graphite knot.
+
+## Keep gameplay consistent
+
+- Scribble defeats enemies by parrying. Preserve the circular parry, pink returnable shots and clearly marked unreturnable hazards. Provide a readable warning and a reachable response with zero ink. Test both edges and the lowest boss HP.
+- Preserve the distinction between a released shield and its preview. Check platform expiry while occupied. A sweep passes through lines, so the player must jump or stand above it.
+- Keep balance changes separate from refactoring. Preserve the current practice difficulty, parry windows and drawing budget until the creator asks for tuning. Trackpad versus mouse testing is pending.
+- Keep facing separate from knockback velocity. Match collision to visible hazards. Check fast projectiles along their path where a single frame could skip a thin shield or target.
+
+## Work with the game loop
+
+- Use scene time for deadlines. Phaser supplies now and dt in milliseconds. Convert to seconds for speeds in px/s and acceleration in px/s². Let Arcade Physics integrate bodies. Manually advance only objects the game moves itself.
+- Cache textures during creation. Reuse sprites, graphics and particle emitters for recurring effects. Avoid per-frame texture creation, pixel reads, DOM work and unbounded allocations. Profile before complicating the code for performance.
+- Keep live timers, directions and hit flags on instances. Treat shared settings as read-only. Sample phase settings when an attack begins. Avoid making a random decision every frame.
+- Define how a feature starts, advances, ends and resets. Clear warnings, hidden collisions, stale input and timers on retry. Dispose of listeners and colliders when their owner ends. Check restart during a warning and hit freeze.
+
+## Verify and hand off
+
+1. Run `node --test` and `npm run build` for gameplay changes. Add a focused regression test for testable logic. Use Node's built-in test runner and deterministic inputs.
+2. Open the affected modes with `npm run dev`. For shared changes check the course, practice and classroom. Try both successful and failed actions, death, restart, victory and the browser console as relevant. Check visual timing in a browser even when unit tests pass.
+3. Keep preview shortcuts behind the development guard. Check the production preview when changing build behavior or development features.
+4. Update README.md for controls, setup and file locations, GAME_BRIEF.md for decisions, balance and plans, and ARCHITECTURE.md for module boundaries or new interfaces. Distinguish current behavior from proposals.
+5. Review `git status --short` and `git diff --check`. Report what changed, what passed, what remains untested and any assumptions. Do not claim a playtest from a build alone.

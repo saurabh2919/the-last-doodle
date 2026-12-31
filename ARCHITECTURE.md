@@ -1,0 +1,43 @@
+# How the game works
+
+The project groups code by gameplay responsibility. If you know Angular or Nest, think of the scene as the place that creates and connects the parts of a feature. Phaser calls the scene repeatedly while the game runs. The objects it created remember what happened on earlier frames.
+
+## Follow one frame
+
+1. **Create once.** In [src/main.js](src/main.js), GamePage.create prepares textures, chooses the mode and creates the player, floor, boss when present, and gameplay systems. The invisible Arcade body is the source of the player's position. A separate sprite draws Scribble.
+2. **Read input and move.** GamePage.update reads keys, handles stun and ground contact, and sets velocity. The sprite can lean and squash without changing the body. A held key drives movement. A fresh press starts actions like a parry.
+3. **Advance combat.** The boss updates its pose. Drawing updates strokes. [Practice.update](src/parry.js) calls Parry.prepare to get the active reach, advances the current attack and calls Parry.resolve to apply the contact rules. A parry starts a return and earns ink. The boss loses health when the return actually reaches it.
+4. **Show the result.** HitReaction handles knockback and protection. Health handles death. The scene updates the HUD. Phaser renders the objects at their current positions.
+5. **Retry.** GamePage.resetRun resets existing objects. The drill restarts automatically after death. The classroom waits for R or Restart.
+
+For example, to change how far the ruler travels per second, edit sweepSpeed in [classroom.js](src/bosses/classroom.js). GroundSweep.start reads it once. GroundSweep.advance multiplies it by elapsed seconds. Changing the ruler's stripes only requires editing prepareClassroomAttacks.
+
+## Shared attacks
+
+| Module | Behavior it owns | Encounter supplies |
+| --- | --- | --- |
+| [BouncingShot](src/attacks/bounce.js) | Aim, one floor bounce, homing return and stepped contact | Texture, launch point, speed, warning and flash color |
+| [LaneRain](src/attacks/rain.js) | Lane selection, acceleration, roof checks and floor dust | Drop texture, guide colors, gap distance, inward preference, delay and acceleration |
+| [AimedShot](src/attacks/aimed.js) | Parallel sight lines, staggered flight, shield checks and nearest shaft contact | Texture pointing right, radius, guide color, warning and speed |
+| [GroundSweep](src/attacks/sweep.js) | Entry edge, travel, closest point on a rectangle and one-hit flag | Texture, warning art, speed, delay, hand and flash color |
+| [drawEdgeArrows](src/attacks/arrows.js) | Three inward arrows at the entry edge | Direction, fill and outline |
+
+[Professor](src/bosses/professor.js) attaches the classroom settings as `boss.attacks`. Every attack instance keeps its own moving state. Practice.reset creates a fresh picker with classroom.createAttackPicker and rolls the opener. Practice.scheduleBoss calls the picker once after each attack with the remaining HP. Practice.bossTurn and the HUD share the saved nextAttack name throughout the warning. Practice.update resolves damage and rewards. Practice.scheduleBoss reads the recovery delay for the outcome from the new HP phase, including the minimum pause before a polygon. The bounce deadline includes its wind-up. Other waves begin their own warning at the deadline. A cleared attack can end early by resetting its active flag or returning true from BouncingShot.advance. There is one shared shot sprite and at most one active wave. Simultaneous attacks would need separate active objects and a rule for resolving multiple contacts.
+
+## Encounter-specific shapes
+
+The classroom registers ShrinkingPolygon in `classroom.shapes`. [geometry.js](src/bosses/geometry.js) draws the pentagon and checks its edges and corners. Practice creates one instance per entry and schedules each by its name in the picker. A shape implements start, advance and reset like the shared waves. Its kind selects the HUD hint.
+
+Each drawing and its collision checks use the same points. During the warning, advance returns no contact. During motion, shapeContact checks reachable pink targets before projecting the player onto the striped segments. The parry system passes in the current ring or body radius. A successful parry calls breakApart and launches the existing homing return at the selected point. This keeps damage, recoil and victory in one place.
+
+## Give a new boss the same moves
+
+1. Create a boss and an encounter settings module in src/bosses/. Use the classroom object as the reference. Register unique texture keys once before Practice is created. A different drawing under the same size and collision convention needs no change to the flight or collision code.
+2. Supply `attacks.phase(hp)` for every living HP value. It returns bounceSpeed, rainWarning, gapDistance, acceleration, sweepSpeed, sweepWarning and optionally aimInward. A seven-heart boss can map ranges of HP to three difficulty rows. Zero HP stops scheduling.
+3. Supply phase.recovery times for dodge, returned and hurt in milliseconds and the bounce, rain and sweep styles. To add an aimed shot, supply an aimed style with texture, radius and color, hints.aimed and phase values aimedWarning and aimedSpeed. For a volley, set aimed.offsets to the perpendicular offsets in pixels and phase.aimedSpacing to the launch interval in milliseconds. It overrides the default aimed.spacingMs. Omitting offsets creates a single shot. Each sprite is reused. Supply a createAttackPicker function that returns a function of current HP using `"bounce"`, `"rain"`, `"sweep"` and optionally `"aimed"`. Include a returnable move so the player can win. Set hints and sweep.hitMessage to match the artwork.
+4. Provide sprite, health.hp, bounds, reset(), update(dt, target), shotOrigin(side), windUp(progress, side, color), contact(ball, radius) and takeHit(point, vx, vy). Side is −1 for left or +1 for right. A zero wind-up clears the warning. Contact returns a world-space impact point or no value. Use the same origin for the warning and launch.
+5. Wire the encounter into the mode selection and HUD in src/main.js. Include its title, accessible instructions and arena art. Test with both player positions and each phase.
+
+A bounce and a rain drop currently use an 18 px collision radius. Keep their artwork close to that size. A sweep uses the displayed width and height of a bottom-centered sprite. Large transparent margins will cause early hits. The shared patterns assume the current 960 × 540 page and floor at y = 472. Revisit those bounds when changing the arena.
+
+For a working example of alternate textures and a seven-HP test boss, see [tests/attacks.test.js](tests/attacks.test.js). It uses small stand-ins for Phaser objects. Run `node --test` to check the mechanics and use the browser for rendering, input and game feel.

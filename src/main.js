@@ -1,31 +1,42 @@
 import Phaser from "phaser";
 import { prepareArt, ledges, RUN_DISTANCE, RUN_FRAMES } from "./art.js";
 
+import { Professor } from "./bosses/professor.js";
 import { Drawing } from "./drawing.js";
 import { Health, SPAWN_X, SPAWN_Y } from "./health.js";
 import { HitReaction } from "./hit.js";
 import { Practice, PRACTICE_GOAL } from "./parry.js";
 
-const drill = new URLSearchParams(location.search).get("drill") === "parry";
+const params = new URLSearchParams(location.search);
+const arena = params.get("arena") === "classroom";
+const drill = !arena && params.get("drill") === "parry";
+const course = !arena && !drill;
+const layout = course ? ledges : ledges.slice(0, 1);
 const UPWARD = 270;
 const pressed = Phaser.Input.Keyboard.JustDown;
-class Training extends Phaser.Scene {
+class GamePage extends Phaser.Scene {
   create() {
-    prepareArt(this, drill);
-    if (drill) {
-      document.querySelector("#mode").href = "./play.html";
-      document.querySelector("#mode").textContent = "Star course";
+    prepareArt(this, { layout, arena, drill });
+    document.querySelector("#course").hidden = course;
+    document.querySelector("#mode").hidden = drill;
+    document.querySelector("#arena").hidden = arena;
+    if (arena) {
+      document.title = "The Last Doodle · Forgotten Classroom";
+      document.querySelector("#game").setAttribute("aria-label",
+        "Parry pink stars with E. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.");
+    } else if (drill) {
       document.querySelector("#game").setAttribute("aria-label", `Tap E just before contact to reflect ${PRACTICE_GOAL} pink stars. Drag to draw shields against stripes. Horizontal lines are platforms.`);
     }
     this.add.image(0, 0, "page").setOrigin(0).setDepth(-2);
-    const platforms = (drill ? ledges.slice(0, 1) : ledges).map(([x, y, w]) => {
+    if (arena) this.boss = new Professor(this);
+    const platforms = layout.map(([x, y, w]) => {
       const block = this.add.zone(x + w / 2, y + 6, w, 12);
       this.physics.add.existing(block, true);
       block.body.checkCollision.down = false;
       block.body.checkCollision.left = block.body.checkCollision.right = false;
       return block;
     });
-    this.stars = drill ? [] : ledges
+    this.stars = layout
       .slice(1)
       .map(([x, y, w]) => this.add.image(x + w / 2, y - 49, "star"));
     this.counter = this.add
@@ -52,10 +63,13 @@ class Training extends Phaser.Scene {
     this.physics.add.collider(this.player, platforms);
     this.sprite = this.add.image(0, 0, "idle0").setOrigin(0.5, 81 / 84);
     this.hit = new HitReaction(this);
+    if (import.meta.env.DEV && arena && params.get("preview") === "damage") {
+      this.previewHit = this.input.keyboard.addKey("H");
+    }
     this.practice = new Practice(this, drill);
-    if (drill) {
+    if (!course) {
       this.health = new Health(this);
-      this.drawing = new Drawing(this);
+      this.drawing = new Drawing(this, this.previewHit ? "Press R to refill ink." : undefined);
       document.querySelector("#draw").hidden = false;
     }
     this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E");
@@ -70,10 +84,12 @@ class Training extends Phaser.Scene {
   }
   resetRun() {
     this.body.reset(drill ? SPAWN_X : 120, SPAWN_Y);
+    this.boss?.reset();
     this.drawing?.reset();
     this.health?.reset();
     this.hit.reset();
     this.practice.reset();
+    if (this.previewHit) this.practice.ink = 100;
     this.body.setAllowGravity(true);
     this.facing = 1;
     this.lastX = this.body.center.x;
@@ -160,10 +176,27 @@ class Training extends Phaser.Scene {
       this.dust.explode(2, b.center.x - this.facing * 15, b.bottom);
       this.lastDust = now;
     }
+    if (this.previewHit && pressed(this.previewHit) && this.boss.health.hp &&
+        !this.boss.recoil && !this.practice.ball.visible) {
+      this.practice.ball.setPosition(b.center.x, b.center.y).setVisible(true);
+      this.practice.flash = "parry";
+      this.practice.returning = true;
+    }
+    this.boss?.update(dt, b.center);
     this.drawing?.update(now);
     this.practice.update(now, dt, pressed(k.E) && !stunned);
     this.hit.animate(now);
-    if (!drill) this.updateStars(now, b);
+    if (course) this.updateStars(now, b);
+    if (arena) {
+      this.counter.setText(`INK ${this.practice.ink}%`);
+      const { hints } = this.boss.attacks;
+      const hint = !this.boss.health.hp ? hints.victory
+        : this.previewHit ? "H · Preview a reflected hit     R · Reset"
+        : this.practice.wave?.kind === "polygon" && this.practice.wave.elapsed >= 120 ? hints.closed
+        : this.practice.ball.visible ? hints.bounce
+        : hints[this.practice.nextAttack];
+      this.hint.setText(this.drawing.message || hint);
+    }
     if (now >= this.nextSample) {
       document.querySelector("#fps").textContent =
         Math.round(this.game.loop.actualFps) + " FPS";
@@ -201,7 +234,7 @@ const game = new Phaser.Game({
   width: 960,
   height: 540,
   backgroundColor: "#fff9e7",
-  scene: Training,
+  scene: GamePage,
   physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1450 } } },
   fps: { target: 60 },
 });

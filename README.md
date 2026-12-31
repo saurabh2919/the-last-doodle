@@ -17,7 +17,10 @@ Vite opens the star course. Use the links in the header to switch modes. If the 
 | --- | --- |
 | `/play.html` | Collect three stars using jumps and dashes. |
 | `/play.html?drill=parry` | Reflect 10 pink stars with three hearts. Block or dodge striped shots. Losing all hearts restarts practice automatically. |
-| `/index.html` | Watch the animated character and boss studies. The first playable boss fight is still in design. |
+| `/play.html?arena=classroom` | Parry pink stars with E and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Press R to retry after defeat. |
+| `/index.html` | Watch the animated character and boss studies. |
+
+During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Press R to reset. This shortcut is disabled in the normal arena and production builds.
 
 ## Controls
 
@@ -27,10 +30,26 @@ Vite opens the star course. Use the links in the header to switch modes. If the 
 | Space | Jump. Hold for more height. |
 | Shift | Dash in the direction Scribble faces |
 | E | Parry just before impact |
-| Left-click and drag, then release | Draw a straight line in parry practice |
+| Left-click and drag, then release | Draw a straight line in parry practice or the boss arena |
 | R | Restart the current mode |
 
-### Try your first shield
+### Fight Professor Geometry
+
+Any of the five attacks can open the fight. The Professor never repeats a move immediately. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. After three attacks without a pink target, the next attack always offers one.
+
+Watch the professor raise his ruler. Pink marks around one hand tell you where the star will launch. He aims at your horizontal position when he fires. A distant shot can bounce off the ruler before reaching you. If you dodge, the bounced star clears once it has passed you. Press E just before it touches Scribble, even if it comes from behind. You earn ink immediately. The professor loses a health segment when the returned star reaches him.
+
+Striped triangles mark the rain lanes. Follow the dotted paths to see where they will land. Look for the two lanes without triangles. Hold A or D to run toward the opening, tap Shift while moving and release the direction as you enter the gap. You can also draw a roof before impact. Triangles accelerate as they fall and break a parry. As the professor loses health, the stars speed up, the rain warning gets shorter and the triangles fall faster.
+
+Three yellow arrows flash at the edge where the ruler enters. Watch the striped ruler enter from the far side. **Hold Space as it approaches** to clear its full length. You can also jump onto a horizontal line drawn about one Scribble height above the floor. The ruler passes through shields and breaks a parry. It moves faster as the professor loses health.
+
+**Three striped compass needles** lock onto parallel paths. As the Professor loses hearts, the warning shortens from 950 to 700, 450, 350 and finally 280 ms. The gap between shots falls from 100 to 25 ms, and the needles fly faster. Start moving when you see the dotted lines and tap Shift to clear the whole group. With ink, draw a line across all three paths and release it before impact. A parry breaks on contact.
+
+**Shrinking Polygon.** As the pentagon appears, hold A or D and tap Shift to dash under a raised corner. Near a wall, head toward the middle of the page. The corners drop and close both exits. A late dash costs a heart. If you stay inside, tap E as a pink corner approaches. The thin line between the corners is harmless. At one heart the shape tilts as it shrinks.
+
+Shields cannot stop the polygon. Parrying a pink target breaks the shape and sends a star back to the Professor, earning ink as usual. Any five successful returns win.
+
+### Try your first shield in parry practice
 
 Parry the first pink star to earn ink. Watch where the striped shot comes from. For a side attack, start a short vertical line at Scribble’s head height between him and the shot. Drag down toward the floor and **release before the shot reaches the line**. A trackpad click and drag works too. Starting on the floor or holding the preview open leaves Scribble exposed.
 
@@ -39,11 +58,12 @@ For an overhead shot, draw a roof. Green hatching marks a platform you can jump 
 ## Build and check
 
 ```sh
+node --test
 npm run build
 npm run preview
 ```
 
-Open `/play.html` on the preview server. The root page shows the art studies. To check the build manually, collect the three stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. There is no automated test suite in the project yet.
+Open `/play.html` on the preview server. The root page shows the art studies. To check the build manually, collect the three stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
 
 ## Where to edit
 
@@ -55,8 +75,20 @@ Open `/play.html` on the preview server. The root page shows the art studies. To
 | [src/drawing.js](src/drawing.js) | Stroke preview, ink costs, shields and temporary platforms |
 | [src/hit.js](src/hit.js) | Knockback, hit freeze and temporary protection |
 | [src/health.js](src/health.js) | Hearts, death and automatic respawn |
+| [src/bosses/professor.js](src/bosses/professor.js) | Professor Geometry’s hover, gaze and recoil |
+| [src/bosses/geometry.js](src/bosses/geometry.js) | Shrinking Polygon and pink target priority |
+| [src/bosses/classroom.js](src/bosses/classroom.js) | Classroom art, hints, attack weights and tuning by boss health |
+| [src/attacks/arrows.js](src/attacks/arrows.js) | Reusable directional warnings |
+| [src/attacks/aimed.js](src/attacks/aimed.js) | Locked aim, straight flight and shield checks |
+| [src/attacks/sweep.js](src/attacks/sweep.js) | Ruler warning, movement and contact point |
+| [src/attacks/rain.js](src/attacks/rain.js) | Triangle warnings, safe lanes and falling projectiles |
+| [src/attacks/bounce.js](src/attacks/bounce.js) | Bouncing star flight and return to the moving boss |
+| [src/bosses/health.js](src/bosses/health.js) | Shared boss health and segmented bar |
+| [sketch.js](sketch.js) | Canvas helpers and professor artwork shared by the studies and game |
 | [studies.js](studies.js) | Separate Canvas art studies |
 
-The [game brief](GAME_BRIEF.md) records design decisions, tuning values, playtest results and the proposed Professor Geometry encounter. The [concepts folder](concepts/) preserves early character explorations.
+Start with [How the game works](ARCHITECTURE.md) for a walkthrough of one frame and how to reuse attacks. [AGENT.md](AGENT.md) contains the project coding rules and verification checklist.
+
+The [game brief](GAME_BRIEF.md) records design decisions, tuning values, playtest results and the Professor Geometry encounter. The [concepts folder](concepts/) preserves early character explorations.
 
 Keep `package-lock.json` with the source so `npm ci` can reproduce the dependency versions. Git ignores installed dependencies in `node_modules/` and generated output in `dist/`.
