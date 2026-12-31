@@ -17,7 +17,7 @@ Vite opens the star course. Use the links in the header to switch modes. If the 
 | --- | --- |
 | `/play.html` | Collect three stars using jumps and dashes. |
 | `/play.html?drill=parry` | Reflect 10 pink stars with three hearts. Block or dodge striped shots. Losing all hearts restarts practice automatically. |
-| `/play.html?arena=classroom` | Parry pink stars with E and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Press R to retry after defeat. |
+| `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Press R to retry after defeat. |
 | `/index.html` | Watch the animated character and boss studies. |
 
 During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Press R to reset. This shortcut is disabled in the normal arena and production builds.
@@ -31,13 +31,18 @@ During development, open `/play.html?arena=classroom&preview=damage` and press H
 | Shift | Dash in the direction Scribble faces |
 | E | Parry just before impact |
 | Left-click and drag, then release | Draw a straight line in parry practice or the boss arena |
+| F | Toggle fullscreen in the classroom where supported. Esc also exits fullscreen. |
 | R | Restart the current mode |
 
 ### Fight Professor Geometry
 
-Any of the five attacks can open the fight. The Professor never repeats a move immediately. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. After three attacks without a pink target, the next attack always offers one.
+The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Use R to retry and the browser Back button to return if you entered from practice.
+
+Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of attacks between pink targets rises from 4 to 5, 7, 9 and finally 11 as the Professor loses HP.
 
 Watch the professor raise his ruler. Pink marks around one hand tell you where the star will launch. He aims at your horizontal position when he fires. A distant shot can bounce off the ruler before reaching you. If you dodge, the bounced star clears once it has passed you. Press E just before it touches Scribble, even if it comes from behind. You earn ink immediately. The professor loses a health segment when the returned star reaches him.
+
+**Blue X means dodge.** A blue X marks the firing hand. Three balls launch 100 ms apart, increasing to four when the Professor reaches 2 HP. They spread side by side and bounce once. Run or dash clear of the whole group after the first launch. Shields cannot stop them, and a parry breaks on contact. The volley costs at most one heart. Pink stars still launch individually.
 
 Striped triangles mark the rain lanes. Follow the dotted paths to see where they will land. Look for the two lanes without triangles. Hold A or D to run toward the opening, tap Shift while moving and release the direction as you enter the gap. You can also draw a roof before impact. Triangles accelerate as they fall and break a parry. As the professor loses health, the stars speed up, the rain warning gets shorter and the triangles fall faster.
 
@@ -77,12 +82,14 @@ Open `/play.html` on the preview server. The root page shows the art studies. To
 | [src/health.js](src/health.js) | Hearts, death and automatic respawn |
 | [src/bosses/professor.js](src/bosses/professor.js) | Professor Geometry’s hover, gaze and recoil |
 | [src/bosses/geometry.js](src/bosses/geometry.js) | Shrinking Polygon and pink target priority |
-| [src/bosses/classroom.js](src/bosses/classroom.js) | Classroom art, hints, attack weights and tuning by boss health |
+| [src/arena.js](src/arena.js) | Classroom dimensions, HUD boundary, floor and rain height |
+| [src/paper.js](src/paper.js) | Cached paper tint, grain and worn edges |
+| [src/bosses/classroom.js](src/bosses/classroom.js) | Classroom attack art, attack weights and tuning by boss health |
 | [src/attacks/arrows.js](src/attacks/arrows.js) | Reusable directional warnings |
 | [src/attacks/aimed.js](src/attacks/aimed.js) | Locked aim, straight flight and shield checks |
 | [src/attacks/sweep.js](src/attacks/sweep.js) | Ruler warning, movement and contact point |
 | [src/attacks/rain.js](src/attacks/rain.js) | Triangle warnings, safe lanes and falling projectiles |
-| [src/attacks/bounce.js](src/attacks/bounce.js) | Bouncing star flight and return to the moving boss |
+| [src/attacks/bounce.js](src/attacks/bounce.js) | Single pink star, homing return and staggered blue volley |
 | [src/bosses/health.js](src/bosses/health.js) | Shared boss health and segmented bar |
 | [sketch.js](sketch.js) | Canvas helpers and professor artwork shared by the studies and game |
 | [studies.js](studies.js) | Separate Canvas art studies |

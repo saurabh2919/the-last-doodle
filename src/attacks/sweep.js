@@ -1,4 +1,4 @@
-const FLOOR = 472;
+import { FLOOR } from "../arena.js";
 
 export class GroundSweep {
   constructor(scene) {

@@ -1,4 +1,6 @@
-const LANE = 80, TOP = 116, FLOOR = 472;
+import { FLOOR, RAIN_Y } from "../arena.js";
+
+const LANE = 80;
 const START_SPEED = 155;
 
 // Aim beyond a single dash, then snap the opening to a pair of whole lanes.
@@ -18,7 +20,7 @@ export class LaneRain {
     this.style = scene.boss.attacks.rain;
     this.guides = scene.add.graphics().setDepth(-1.5);
     this.drops = Array.from({ length: 960 / LANE }, (_, i) =>
-      scene.add.image((i + 0.5) * LANE, TOP, this.style.texture));
+      scene.add.image((i + 0.5) * LANE, RAIN_Y, this.style.texture));
     this.reset();
   }
 
@@ -39,13 +41,13 @@ export class LaneRain {
     const gap = this.safeX / LANE - 1;
     const g = this.guides;
     this.drops.forEach((drop, i) => {
-      drop.y = TOP;
+      drop.y = RAIN_Y;
       drop.setVisible(i !== gap && i !== gap + 1);
       if (!drop.visible) return;
       const x = drop.x;
       g.lineStyle(2, this.style.guide, 0.32);
-      for (let y = 148; y < FLOOR; y += 22) g.lineBetween(x, y, x, y + 9);
-      g.fillStyle(this.style.marker, 0.8).fillTriangle(x - 9, 452, x + 9, 452, x, 464);
+      for (let y = RAIN_Y + 32; y < FLOOR; y += 22) g.lineBetween(x, y, x, y + 9);
+      g.fillStyle(this.style.marker, 0.8).fillTriangle(x - 9, FLOOR - 20, x + 9, FLOOR - 20, x, FLOOR - 8);
     });
   }
 

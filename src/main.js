@@ -1,3 +1,4 @@
+import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./arena.js";
 import Phaser from "phaser";
 import { prepareArt, ledges, RUN_DISTANCE, RUN_FRAMES } from "./art.js";
 
@@ -11,7 +12,8 @@ const params = new URLSearchParams(location.search);
 const arena = params.get("arena") === "classroom";
 const drill = !arena && params.get("drill") === "parry";
 const course = !arena && !drill;
-const layout = course ? ledges : ledges.slice(0, 1);
+const layout = arena ? [[0, FLOOR, WIDTH]] : course ? ledges : ledges.slice(0, 1);
+if (arena) document.body.classList.add("duel");
 const UPWARD = 270;
 const pressed = Phaser.Input.Keyboard.JustDown;
 class GamePage extends Phaser.Scene {
@@ -21,9 +23,18 @@ class GamePage extends Phaser.Scene {
     document.querySelector("#mode").hidden = drill;
     document.querySelector("#arena").hidden = arena;
     if (arena) {
+      this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT);
+      const page = document.querySelector("main");
+      if (document.fullscreenEnabled) {
+        this.input.keyboard.on("keydown-F", event => {
+          if (event.repeat) return;
+          const change = document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen();
+          change.catch(error => console.warn("Fullscreen unavailable", error));
+        });
+      }
       document.title = "The Last Doodle · Forgotten Classroom";
       document.querySelector("#game").setAttribute("aria-label",
-        "Parry pink stars with E. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.");
+        "Parry pink stars with E. Dash clear of the blue X volley. Shields cannot stop it. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.");
     } else if (drill) {
       document.querySelector("#game").setAttribute("aria-label", `Tap E just before contact to reflect ${PRACTICE_GOAL} pink stars. Drag to draw shields against stripes. Horizontal lines are platforms.`);
     }
@@ -46,6 +57,10 @@ class GamePage extends Phaser.Scene {
       font: "bold 16px monospace",
       color: "#212839",
     });
+    if (arena) {
+      this.counter.setPosition(146, 24).setOrigin(0, 0.5).setFontSize(18);
+      this.hint.setPosition(262, 133).setOrigin(0.5).setFontSize(14);
+    }
     this.dustDirection = UPWARD;
     this.dust = this.add.particles(0, 0, "dust", {
       emitting: false,
@@ -83,7 +98,8 @@ class GamePage extends Phaser.Scene {
     this.dustDirection = UPWARD;
   }
   resetRun() {
-    this.body.reset(drill ? SPAWN_X : 120, SPAWN_Y);
+    this.body.reset(drill ? SPAWN_X : 120, arena ? FLOOR - this.body.halfHeight : SPAWN_Y);
+    this.hint.setText("");
     this.boss?.reset();
     this.drawing?.reset();
     this.health?.reset();
@@ -189,13 +205,8 @@ class GamePage extends Phaser.Scene {
     if (course) this.updateStars(now, b);
     if (arena) {
       this.counter.setText(`INK ${this.practice.ink}%`);
-      const { hints } = this.boss.attacks;
-      const hint = !this.boss.health.hp ? hints.victory
-        : this.previewHit ? "H · Preview a reflected hit     R · Reset"
-        : this.practice.wave?.kind === "polygon" && this.practice.wave.elapsed >= 120 ? hints.closed
-        : this.practice.ball.visible ? hints.bounce
-        : hints[this.practice.nextAttack];
-      this.hint.setText(this.drawing.message || hint);
+      this.hint.setText(!this.boss.health.hp ? "R · Play again"
+        : this.drawing.message || (this.previewHit ? "H · Test hit     R · Reset" : ""));
     }
     if (now >= this.nextSample) {
       document.querySelector("#fps").textContent =
@@ -231,8 +242,8 @@ class GamePage extends Phaser.Scene {
 const game = new Phaser.Game({
   type: Phaser.CANVAS,
   parent: "game",
-  width: 960,
-  height: 540,
+  width: WIDTH,
+  height: arena ? HEIGHT : 540,
   backgroundColor: "#fff9e7",
   scene: GamePage,
   physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1450 } } },

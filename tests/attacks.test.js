@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { drawEdgeArrows } from "../src/attacks/arrows.js";
 import { AimedShot } from "../src/attacks/aimed.js";
-import { BouncingShot } from "../src/attacks/bounce.js";
+import { BouncingShot, BouncingVolley } from "../src/attacks/bounce.js";
 import { LaneRain } from "../src/attacks/rain.js";
 import { GroundSweep } from "../src/attacks/sweep.js";
 import { classroom } from "../src/bosses/classroom.js";
@@ -38,7 +38,7 @@ function scene() {
       shotOrigin: side => ({ x: 400 + side * 25, y: 135 }),
       windUp() {},
     },
-    body: { center: { x: 100, y: 437 } },
+    body: { center: { x: 100, y: 537 } },
     add: { image, graphics: () => ({
       ...image(), setDepth() { return this; }, clear() {},
       strokeCircle() {}, lineStyle() { return this; }, lineBetween() { return this; },
@@ -79,7 +79,7 @@ test("sweep uses the displayed texture bounds and stops reporting contact after 
   assert.equal(sweep.sprite.x, 1020);
   assert.equal(sweep.advance(200, 16), null);
   sweep.sprite.x = 200;
-  assert.deepEqual(sweep.advance(sweep.release, 0), { x: 140, y: 437 });
+  assert.deepEqual(sweep.advance(sweep.release, 0), { x: 140, y: 537 });
   sweep.hit = true;
   assert.equal(sweep.advance(sweep.release + 16, 16), null);
 });
@@ -90,7 +90,7 @@ test("three arrows point inward only at the entry edge", () => {
     drawEdgeArrows({
       lineStyle() { return this; },
       lineBetween(x, y, end, bottom) {
-        if (bottom === 447) {
+        if (bottom === 547) {
           assert.equal(Math.sign(end - x), direction);
           assert.ok(direction > 0 ? end < 120 : end > 840);
           tips.add(end);
@@ -137,7 +137,7 @@ test("an unblocked aimed shot passes the locked position and ends at the floor",
   let nearest = Infinity;
   for (let t = shot.release; shot.active && t < 3000; t += 16) {
     const contact = shot.advance(t, 16);
-    if (contact) nearest = Math.min(nearest, Math.hypot(contact.x - 100, contact.y - 437));
+    if (contact) nearest = Math.min(nearest, Math.hypot(contact.x - 100, contact.y - 537));
   }
   assert.ok(nearest < 1);
   assert.equal(bursts, 1);
@@ -188,7 +188,7 @@ test("lower HP shortens the warning and launch intervals and increases flight sp
   s.boss.attacks = classroom;
   const volley = new AimedShot(s);
   for (const [hp, warning, gap, speed] of [
-    [5, 950, 100, 540], [4, 700, 75, 600], [3, 450, 50, 660], [2, 350, 35, 755], [1, 280, 25, 840],
+    [5, 950, 100, 600], [4, 700, 75, 660], [3, 450, 50, 780], [2, 350, 35, 885], [1, 280, 25, 970],
   ]) {
     s.boss.health.hp = hp;
     volley.start(1000, 100);
@@ -196,5 +196,99 @@ test("lower HP shortens the warning and launch intervals and increases flight sp
     assert.deepEqual(volley.shots.map(shot => shot.release - 1000),
       [warning, warning + gap, warning + 2 * gap]);
     volley.reset();
+  }
+});
+
+test("classroom rain keeps its fall distance and hits a released roof before the player", () => {
+  const s = scene();
+  const rain = new LaneRain(s, 18);
+  s.drawing = { blocks: (drop, radius) => Math.abs(drop.y - 445) <= radius };
+  rain.start(0, 26);
+  assert.equal(rain.drops[0].y, 216);
+  for (let t = rain.release; t <= rain.release + 600; t += 16)
+    rain.advance(t, 16);
+  assert.equal(rain.active, false);
+});
+
+test("a late dash clears the low-HP volley at the center and both walls", () => {
+  for (const x of [26, 480, 934]) {
+    const s = scene();
+    s.boss.attacks = classroom;
+    s.boss.health.hp = 1;
+    s.boss.sprite.x = 620;
+    s.boss.shotOrigin = side => ({ x: 620 + side * 68, y: 147 });
+    s.body.center.x = x;
+    s.drawing = { blocks: () => false };
+    s.dust = { explode() {} };
+    const volley = new AimedShot(s);
+    volley.start(0, x);
+    for (let t = 0; volley.active && t < 2000; t += 16) {
+      const moving = Math.max(0, t - 220);
+      const travel = Math.min(145, moving) * 0.81 + Math.max(0, moving - 145) * 0.31;
+      s.body.center.x = x + (x < 480 ? travel : -travel);
+      const contact = volley.advance(t, 16);
+      if (contact) assert.ok(Math.hypot(contact.x - s.body.center.x, contact.y - 537) > 29 + volley.radius);
+    }
+    assert.equal(volley.active, false);
+  }
+});
+
+test("only blue shots fire in staggered parallel lanes from the chosen hand", () => {
+  const s = scene();
+  s.boss.attacks = classroom;
+  const volley = new BouncingVolley(s, 18);
+  const pink = new BouncingShot(s.boss, 18);
+  const shot = { ball: image(), feedback: { setText() {} } };
+  for (const [hp, speed] of [[5, 415], [4, 440], [3, 515], [2, 555], [1, 610]]) {
+    s.boss.health.hp = hp;
+    pink.launch(shot, { x: 480 }, 1);
+    assert.equal(shot.ball.texture, "pinkStar");
+    assert.equal(pink.speed, speed);
+    for (const side of [-1, 1]) {
+      volley.start(0, 400 + side * 220, side);
+      assert.equal(volley.count, hp <= 2 ? 4 : 3);
+      assert.equal(volley.speed, speed);
+      const first = volley.shots[0];
+      const vx = first.vx;
+      s.body.center.x = 400 - side * 300;
+      for (let t = 0; t <= 650; t += 10) {
+        volley.advance(t, 10);
+        assert.equal(volley.shots.filter(a => a.ball.visible).length,
+          Math.min(volley.count, 1 + Math.floor(t / 100)));
+        if (t % 100 === 0 && t / 100 < volley.count) {
+          const { ball } = volley.shots[t / 100];
+          assert.deepEqual([ball.x, ball.y, ball.texture], [400 + side * 25, 135, "blueCross"]);
+        }
+      }
+      for (const a of volley.shots.slice(0, volley.count)) {
+        assert.equal(a.vx, vx);
+        const lane = a.ball.x - a.distance * vx - volley.origin.x;
+        assert.ok(Math.abs(lane - a.offset) < 0.001);
+      }
+      for (let t = 660; t < 4000 && volley.active; t += 10) volley.advance(t, 10);
+      assert.ok(volley.shots.slice(0, volley.count).every(a => a.flight.bounced));
+      assert.ok(!volley.active && volley.shots.every(a => !a.ball.visible));
+    }
+  }
+});
+
+test("blue volley catches a short sidestep and can be reset mid-launch", () => {
+  const s = scene();
+  s.boss.attacks = classroom;
+  s.boss.health.hp = 1;
+  const volley = new BouncingVolley(s, 18);
+  volley.start(0, 480, 1);
+  volley.advance(110, 10);
+  volley.reset();
+  assert.ok(!volley.active && volley.shots.every(a => !a.ball.visible));
+  for (const x of [400, 560]) {
+    volley.start(0, 480, 1);
+    s.body.center.x = x;
+    let closest = Infinity;
+    for (let t = 0; volley.active && t < 3000; t += 10) {
+      const ball = volley.advance(t, 10);
+      if (ball) closest = Math.min(closest, Math.hypot(ball.x - x, ball.y - 537));
+    }
+    assert.ok(closest < 29 + volley.radius);
   }
 });

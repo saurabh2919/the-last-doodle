@@ -1,3 +1,5 @@
+import { WIDTH, HEIGHT } from "./arena.js";
+import { agedPaper, wornEdges } from "./paper.js";
 import { PRACTICE_GOAL } from "./parry.js";
 
 const ink = "#212839",
@@ -23,6 +25,12 @@ function line(c, d, width = 2, color = ink) {
   c.stroke(new Path2D(d));
 }
 function page(c, { layout, arena, drill }) {
+  if (arena) {
+    agedPaper(c);
+    classroom(c, layout[0]);
+    wornEdges(c);
+    return;
+  }
   c.fillStyle = paper;
   c.fillRect(0, 0, 960, 540);
   for (let y = 25; y < 540; y += 28) line(c, "M0 " + y + "h960", 1, "#bdd6dc");
@@ -35,14 +43,10 @@ function page(c, { layout, arena, drill }) {
   }
   c.fillStyle = ink;
   c.font = "bold italic 28px Georgia";
-  c.fillText(arena ? "Boss arena" : drill ? "Parry practice" : "Training page", 94, 52);
+  c.fillText(drill ? "Parry practice" : "Training page", 94, 52);
   c.font = "italic 18px Georgia";
-  c.fillText(arena ? "The Forgotten Classroom" : drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all three stars.", 95, 82);
+  c.fillText(drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all three stars.", 95, 82);
   line(c, "M93 60 Q172 55 264 61", 2, "#ce4935");
-  if (arena) {
-    classroom(c, layout[0]);
-    return;
-  }
   c.save();
   c.globalAlpha = 0.26;
   line(
@@ -65,7 +69,25 @@ function page(c, { layout, arena, drill }) {
 // Cache these construction marks and the ruler with the rest of the notebook.
 function classroom(c, [x, y, w]) {
   c.save();
-  c.globalAlpha = 0.22;
+  c.globalAlpha = 0.17;
+  // Folded paper plane and a faint flight path in the upper margin.
+  line(c, "M771 117l111 -45 -38 70 -29 -20 -13 17 -2 -21Z M800 118l82 -46 -67 50 -13 17", 2);
+  c.setLineDash([6, 7]);
+  line(c, "M781 132C713 175 739 204 755 190S743 142 684 203", 1.5);
+  c.setLineDash([]);
+  // A stack of exercise books at the foot of the page.
+  c.save();
+  c.translate(85, 504);
+  c.rotate(-0.06);
+  for (const [left, top, width] of [[0, 0, 165], [15, -25, 132], [-4, -50, 148]]) {
+    c.save();
+    c.translate(left, top);
+    c.scale(width / 160, 1);
+    line(c, "M160 0H10Q-4 10 10 22H160Q148 10 160 0Z M10 0l26 -14h137l-13 14 M154 6H38 M153 14H86", 1.5);
+    c.restore();
+  }
+  c.restore();
+  c.translate(0, 30);
   c.font = "italic bold 21px Georgia";
   c.fillText("A", 108, 166);
   c.fillText("B", 104, 300);
@@ -73,7 +95,7 @@ function classroom(c, [x, y, w]) {
   line(c, "M126 162 L125 280 284 281 Z M126 263h16v17 M244 281q0 -13 9 -23");
   line(c, "M123 164L282 283 M130 158v96 M146 284l132 -1", 1);
   c.fillText("a² + b² = c²", 149, 321);
-  c.translate(796, 309);
+  c.translate(796, 330);
   c.rotate(-0.13);
   c.beginPath();
   c.arc(0, 0, 79, 0, Math.PI * 2);
@@ -85,8 +107,8 @@ function classroom(c, [x, y, w]) {
   c.restore();
 
   c.fillStyle = "#f8ce71";
-  c.fillRect(x, y, w, 23);
-  line(c, `M${x} ${y}h${w}v23h-${w}Z`, 3);
+  c.fillRect(x, y, w, 28);
+  line(c, `M${x} ${y}h${w}v28h-${w}Z`, 3);
   c.fillStyle = ink;
   c.font = "bold 11px monospace";
   for (let i = 0; i < w; i += 8) {
@@ -174,7 +196,7 @@ function scribble(c, i, pose) {
   }
 }
 export function prepareArt(scene, options) {
-  paint(scene, "page", 960, 540, (c) => page(c, options));
+  paint(scene, "page", WIDTH, options.arena ? HEIGHT : 540, (c) => page(c, options));
   if (options.drill || options.arena) {
     for (let i = 0; i < REDRAW_FRAMES; i++)
       paint(scene, "redraw" + i, 112, 84, (c) => scribble(c, i, "redraw"));

@@ -13,7 +13,7 @@ function scene(hp) {
   return {
     boss: { attacks: classroom, health: { hp } },
     add: { graphics: () => graphics },
-    body: { center: { x: 480, y: 437 } },
+    body: { center: { x: 480, y: 537 } },
   };
 }
 
@@ -52,7 +52,7 @@ test("a dash under the raised polygon clears either wall, then the same exit clo
     const s = scene(1);
     const polygon = new ShrinkingPolygon(s);
     polygon.start(0, x);
-    assert.ok(polygon.targets.every(p => p.y + 17 < 402));
+    assert.ok(polygon.targets.every(p => p.y + 17 < 502));
     const direction = x > 480 ? -1 : 1;
     // Hold the direction after a 145 ms dash, starting 190 ms into the warning.
     for (let now = 0; now < polygon.release + 400 && polygon.active; now += 16) {
@@ -65,7 +65,7 @@ test("a dash under the raised polygon clears either wall, then the same exit clo
     polygon.start(0, x);
     polygon.draw(300);
     for (const tip of polygon.targets) {
-      const crossing = { x: tip.x, y: 437 };
+      const crossing = { x: tip.x, y: 537 };
       assert.equal(shapeContact(crossing, polygon.points, polygon.targets, 29, polygon.edge), tip);
     }
   }

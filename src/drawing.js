@@ -1,7 +1,9 @@
+import { HUD_HEIGHT, FLOOR } from "./arena.js";
+
 const LIFETIME = 3000, FADE = 650, PIXELS_PER_INK = 4;
 const SNAP = Math.tan(10 * Math.PI / 180);
 const MIN_LENGTH = 8;
-const TOP = 96, BOTTOM = 464;
+
 
 // Measure along the stroke in pixels. Cut out the interval inside each character.
 function clearSpans(x, y, ux, uy, length, body, from = 0) {
@@ -26,7 +28,7 @@ function plan(start, pointer, scene) {
   const ink = scene.practice.ink;
   const { x, y } = start;
   const dx = pointer.x - x;
-  let dy = Math.max(TOP, Math.min(BOTTOM, pointer.y)) - y;
+  let dy = Math.max(scene.drawing.top, Math.min(scene.drawing.bottom, pointer.y)) - y;
   if (Math.abs(dy) <= Math.abs(dx) * SNAP) dy = 0;
   const length = Math.hypot(dx, dy);
   const parts = [];
@@ -77,10 +79,12 @@ export class Drawing {
   constructor(scene, emptyHint = "Parry a pink star to earn ink.") {
     this.emptyHint = emptyHint;
     this.scene = scene;
+    this.top = scene.boss ? HUD_HEIGHT + 8 : 96;
+    this.bottom = scene.boss ? FLOOR - 8 : 464;
     this.lines = [];
     this.preview = scene.add.graphics().setAlpha(0.48);
     scene.input.on("pointerdown", p => {
-      if (p.button === 0 && p.y >= TOP && p.y <= BOTTOM && scene.health.hp)
+      if (p.button === 0 && p.y >= this.top && p.y <= this.bottom && scene.health.hp)
         this.start = { x: p.x, y: p.y, id: p.id };
     });
     scene.input.on("pointerup", p => {

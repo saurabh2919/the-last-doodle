@@ -78,6 +78,42 @@
     footer {
       line-height: 2;
     }
+    .duel, .duel main:fullscreen {
+      background: radial-gradient(ellipse at center, #655340, #332b28);
+      padding: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+    }
+    .duel main {
+      width: 100%;
+      min-width: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    .duel header, .duel footer section {
+      display: none;
+    }
+    .duel #game, .duel footer {
+      width: min(calc(100vw - 20px), calc((100dvh - 36px) * 1.6));
+      margin: auto;
+      border: 0;
+    }
+    .duel #game {
+      aspect-ratio: 8/5;
+      box-shadow: 0 5px 17px #180c0877;
+    }
+    .duel footer {
+      padding: 0;
+      justify-content: flex-end;
+      color: #dfd3ba;
+      font-size: 12px;
+      line-height: 24px;
+    }
+    .duel main:fullscreen {
+      align-content: center;
+    }
   </style>
   <main>
     <header>

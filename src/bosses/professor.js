@@ -56,7 +56,7 @@ export class Professor {
     return { x: this.sprite.x + side * 68, y: this.sprite.y + 2 };
   }
 
-  windUp(progress, side, color) {
+  windUp(progress, side, color, dodgeOnly = false) {
     const frame = Math.min(4, Math.ceil(progress * 6));
     const key = frame ? "cast" + frame : "professor";
     if (this.sprite.texture.key !== key)
@@ -65,6 +65,13 @@ export class Professor {
     if (!progress) return;
     const { x, y } = this.shotOrigin(side);
     g.lineStyle(3, color);
+    if (dodgeOnly) {
+      const size = 14 + progress * 7;
+      g.lineStyle(5, color);
+      g.lineBetween(x - size, y - size, x + size, y + size);
+      g.lineBetween(x - size, y + size, x + size, y - size);
+      return;
+    }
     for (let i = 0; i < 8; i++) {
       const angle = i * Math.PI / 4;
       const dx = Math.cos(angle), dy = Math.sin(angle);
@@ -121,7 +128,7 @@ export class Professor {
     this.time += dt / 1000;
     const t = this.time;
     const x = 610 + 104 * Math.sin(t * 0.8);
-    const y = 180 + 7 * Math.sin(t * 2.6);
+    const y = 143 + 7 * Math.sin(t * 2.6);
     // Kick away from the strike, then settle back onto the hover path.
     const kick = (this.recoil / RECOIL_MS) ** 2;
     this.sprite.setPosition(x + 20 * kick * this.direction, y + 9 * kick * this.vertical)

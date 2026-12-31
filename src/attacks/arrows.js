@@ -1,11 +1,14 @@
+import { FLOOR } from "../arena.js";
+
 // Draw once per warning. The attack animates the whole group with setAlpha.
 export function drawEdgeArrows(g, direction, color, outline) {
+  const y = FLOOR - 25;
   const edge = direction > 0 ? 0 : 960;
   for (let i = 0; i < 3; i++) {
     const center = edge + direction * (32 + i * 36);
     const tip = center + direction * 12;
     const tail = center - direction * 10;
-    g.lineStyle(9, outline).lineBetween(tail, 433, tip, 447).lineBetween(tip, 447, tail, 461);
-    g.lineStyle(5, color).lineBetween(tail, 433, tip, 447).lineBetween(tip, 447, tail, 461);
+    g.lineStyle(9, outline).lineBetween(tail, y - 14, tip, y).lineBetween(tip, y, tail, y + 14);
+    g.lineStyle(5, color).lineBetween(tail, y - 14, tip, y).lineBetween(tip, y, tail, y + 14);
   }
 }

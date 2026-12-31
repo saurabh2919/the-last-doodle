@@ -1,7 +1,7 @@
 import { AimedShot } from "./attacks/aimed.js";
 import { GroundSweep } from "./attacks/sweep.js";
 import { LaneRain } from "./attacks/rain.js";
-import { BouncingShot } from "./attacks/bounce.js";
+import { BouncingShot, BouncingVolley } from "./attacks/bounce.js";
 
 export const PRACTICE_GOAL = 10;
 
@@ -9,6 +9,10 @@ export const PRACTICE_GOAL = 10;
 export const RADIUS = 55;
 const ACTIVE = 200, PERFECT = 80, MISS_LOCK = 600, HIT_LOCK = 150;
 const BALL = 18, BODY = 29;
+
+function bounceStyle(attacks, name) {
+  if (name === "bounce" || name === "dodgeBall") return attacks[name];
+}
 
 const impacts = {
   parry: { color: 0x188571, particles: 15 },
@@ -33,12 +37,12 @@ export class Parry {
     return this.started === null ? BODY : RADIUS;
   }
 
-  resolve(now, distance, striped, radius) {
+  resolve(now, distance, unparryable, radius) {
     // Test the outer ring before the body, independent of facing.
     if (this.started !== null && distance <= RADIUS + radius) {
       const perfect = now - this.started < PERFECT;
       this.started = null;
-      if (striped) {
+      if (unparryable) {
         this.readyAt = now + MISS_LOCK;
         return "broken";
       }
@@ -62,6 +66,8 @@ export class Practice {
       this.sweep = new GroundSweep(scene);
       this.aimed = scene.boss.attacks.aimed ? new AimedShot(scene) : null;
       this.waves = { rain: this.rain, sweep: this.sweep, aimed: this.aimed };
+      if (scene.boss.attacks.dodgeBall)
+        this.waves.dodgeBall = new BouncingVolley(scene, BALL);
       for (const [name, Shape] of Object.entries(scene.boss.attacks.shapes ?? {}))
         this.waves[name] = new Shape(scene);
     }
@@ -69,7 +75,7 @@ export class Practice {
     this.feedback = scene.add.text(480, 172, "", {
       font: "bold italic 36px Georgia", color: "#212839"
     }).setOrigin(0.5);
-    if (this.attack) this.feedback.setPosition(272, 145).setFontSize(26);
+    if (this.attack) this.feedback.setPosition(262, 104).setFontSize(26);
     // GamePage.resetRun initializes practice after boss health is ready.
   }
 
@@ -121,7 +127,7 @@ export class Practice {
     const pause = next === "polygon"
       ? Math.max(recovery[outcome], recovery.beforePolygon ?? 0)
       : recovery[outcome];
-    this.nextShot = now + pause + (next === "bounce" ? attacks.bounce.warning : 0);
+    this.nextShot = now + pause + (bounceStyle(attacks, next)?.warning ?? 0);
   }
 
   bossTurn(now, dt, target, reach) {
@@ -137,15 +143,21 @@ export class Practice {
       return contact;
     }
     const until = this.nextShot - now;
-    const { bounce } = boss.attacks;
     const next = this.nextAttack;
-    if (next === "bounce") {
+    const bounce = bounceStyle(boss.attacks, next);
+    if (bounce) {
       if (until > bounce.warning) return null;
       // Keep the firing hand fixed throughout the warning, even if Scribble dashes.
       if (!this.side) this.side = target.x < boss.sprite.x ? -1 : 1;
-      boss.windUp(until > 0 ? 1 - until / bounce.warning : 0, this.side, bounce.color);
+      boss.windUp(until > 0 ? 1 - until / bounce.warning : 0, this.side, bounce.color, bounce.dodgeOnly);
       if (until > 0) return null;
-      this.attack.launch(this, target, this.side);
+      if (next === "dodgeBall") {
+        this.feedback.setText("");
+        this.wave = this.waves.dodgeBall;
+        this.wave.start(now, target.x, this.side);
+      } else {
+        this.attack.launch(this, target, this.side);
+      }
       this.side = 0;
     } else {
       if (until > 0) return null;
@@ -237,10 +249,11 @@ export class Practice {
     const sweeping = this.sweep?.active;
     const projectile = hazard || ball;
     const shape = this.wave?.kind ? this.wave : null;
-    const striped = shape ? hazard === shape.edge : !!hazard || this.striped;
+    const blue = this.wave instanceof BouncingVolley;
+    const unparryable = shape ? hazard === shape.edge : !!hazard || this.striped;
     const distance = (hazard || (ball.visible && !this.returning)) && !this.scene.hit.protected(now)
       ? Math.hypot(projectile.x - x, projectile.y - y) : Infinity;
-    const result = p.resolve(now, distance, striped, sweeping ? 0 : this.wave?.radius ?? BALL);
+    const result = p.resolve(now, distance, unparryable, sweeping ? 0 : this.wave?.radius ?? BALL);
     if (impacts[result]) this.impact(result, x, y, now, projectile);
     if (result === "hit" || result === "broken") {
       if (shape) {
@@ -249,13 +262,13 @@ export class Practice {
         shape.reset();
         this.wave = null;
         this.scheduleBoss(now, "hurt");
-        this.feedback.setText(striped ? "Avoid the stripes!" : "Parry pink!");
-      } else if (this.aimed?.active) {
-        this.scene.hit.begin(now, this.aimed.vx, this.aimed.vy);
-        this.aimed.reset();
+        this.feedback.setText(unparryable ? "Avoid the stripes!" : "Parry pink!");
+      } else if (blue || this.aimed?.active) {
+        this.scene.hit.begin(now, this.wave.vx, this.wave.vy);
+        this.wave.reset();
         this.wave = null;
         this.scheduleBoss(now, "hurt");
-        this.feedback.setText("Block or dodge!");
+        this.feedback.setText(blue ? "Dodge the X!" : "Block or dodge!");
       } else if (sweeping) {
         // Keep sliding past Scribble, dealing at most one hit per sweep.
         this.sweep.hit = true;
@@ -267,14 +280,14 @@ export class Practice {
         if (!hazard && boss) this.scheduleBoss(now, "hurt");
         else if (!hazard) this.nextShot = now + 1100;
         this.scene.hit.begin(now, hazard ? 0 : this.vx, hazard ? 1 : this.vy);
-        this.feedback.setText(striped ? "Dodge stripes!" : now < p.readyAt ? "Too early!" : "Missed!");
+        this.feedback.setText(unparryable ? "Dodge stripes!" : now < p.readyAt ? "Too early!" : "Missed!");
         if (hazard && !this.scene.health.hp) this.rain.reset();
       }
       if (result === "hit") dust.explode(10, x, y);
     } else if (result) {
       if (shape) {
         // Reuse the normal homing return. Damage still requires contact with the boss.
-        ball.setTexture(this.attack.style.texture).setPosition(hazard.x, hazard.y).setVisible(true);
+        ball.setTexture(boss.attacks.bounce.texture).setPosition(hazard.x, hazard.y).setVisible(true);
         shape.breakApart();
         this.wave = null;
       } else {
@@ -291,7 +304,7 @@ export class Practice {
     if (!this.drill && !boss) return;
     // A bouncing star can travel farther than its straight-line distance to the ring.
     const cueDistance = boss ? 114 : 126;
-    const cue = !this.striped && ball.visible && !this.returning &&
+    const cue = !unparryable && ball.visible && !this.returning &&
       distance < cueDistance && now >= p.readyAt && p.started === null;
     if (cue) this.feedback.setText("E").setColor("#bd285a");
     else if (this.feedback.text === "E") this.feedback.setText("");

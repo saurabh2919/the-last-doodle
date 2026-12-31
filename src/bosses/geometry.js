@@ -1,3 +1,5 @@
+import { FLOOR } from "../arena.js";
+
 // The polygon uses the same endpoints for the drawing and the hit test.
 const INK = 0x212839, GOLD = 0xffca42, PINK = 0xed5891;
 const point = () => ({ x: 0, y: 0 });
@@ -110,7 +112,7 @@ export class ShrinkingPolygon {
     // Leave a real gap above the floor for the opening dash, then bring
     // both hazardous endpoints down to body height as the walls converge.
     const drop = Math.min(1, ms / 240);
-    const base = 350 + 87 * drop;
+    const base = FLOOR - 122 + 87 * drop;
     const width = 108 - 78 * t;
     const height = 200 - 122 * t;
     const angle = this.phase.tilt * Math.sin(Math.PI * t) * drop;

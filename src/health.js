@@ -12,7 +12,7 @@ export class Health {
   constructor(scene) {
     this.scene = scene;
     this.hearts = Array.from({ length: MAX_HP }, (_, i) =>
-      scene.add.image(350 + i * 36, 42, "heart").setAngle(i * 6 - 6),
+      scene.add.image((scene.boss ? 34 : 350) + i * 36, scene.boss ? 24 : 42, "heart").setAngle(i * 6 - 6),
     );
     this.smudge = scene.add.image(0, 0, "smudge");
   }
@@ -41,7 +41,7 @@ export class Health {
     const age = now - this.diedAt;
     s.practice.trail.clear();
     s.practice.feedback.setText(s.boss || age < REDRAW ? "Erased!" : "Try again!");
-    s.hint.setText(s.boss ? "Press R to retry or choose a practice page above."
+    s.hint.setText(s.boss ? "R · Retry"
       : "Redrawing Scribble…   /   Press R to restart now.");
     if (age < UNWIND) {
       s.practice.ring.clear();

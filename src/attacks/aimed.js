@@ -1,4 +1,4 @@
-const FLOOR = 472;
+import { FLOOR, HUD_HEIGHT } from "../arena.js";
 
 export class AimedShot {
   constructor(scene) {
@@ -88,7 +88,7 @@ export class AimedShot {
         shot.setVisible(false);
         return;
       }
-      if (shot.y >= FLOOR - this.radius || shot.y < 96 || shot.x < 0 || shot.x > 960) {
+      if (shot.y >= FLOOR - this.radius || shot.y < HUD_HEIGHT || shot.x < 0 || shot.x > 960) {
         this.scene.dust.explode(10, shot.x, Math.min(FLOOR, shot.y + this.radius));
         shot.setVisible(false);
         return;
