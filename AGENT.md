@@ -2,6 +2,10 @@
 
 Read [README.md](README.md) for setup, [GAME_BRIEF.md](GAME_BRIEF.md) for the current design and plans, and [ARCHITECTURE.md](ARCHITECTURE.md) for the flow of a frame. Check the relevant source and existing diff before editing. User instructions and deliberate design changes take priority over these project conventions.
 
+## Keep track of the main milestone
+
+Before a long tuning or polish pass, record the current milestone, where work paused and the next concrete step under “Resume after context compaction” in GAME_BRIEF.md. Keep that checkpoint current as work progresses. When the detour ends, remind the creator where to resume. Keep optional playtests separate from the development order.
+
 ## Keep changes easy to learn from
 
 - The creator knows JavaScript and is learning game development. Explain a change through its entry point, the state it changes and how to try it. Mention the relevant file and function.

@@ -2,6 +2,7 @@ import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./arena.js";
 import Phaser from "phaser";
 import { prepareArt, ledges, RUN_DISTANCE, RUN_FRAMES } from "./art.js";
 
+import { DuelIntro } from "./intro.js";
 import { Professor } from "./bosses/professor.js";
 import { Drawing } from "./drawing.js";
 import { Health, SPAWN_X, SPAWN_Y } from "./health.js";
@@ -87,6 +88,7 @@ class GamePage extends Phaser.Scene {
       this.drawing = new Drawing(this, this.previewHit ? "Press R to refill ink." : undefined);
       document.querySelector("#draw").hidden = false;
     }
+    if (arena && !this.previewHit) this.intro = new DuelIntro(this);
     this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E");
     document.querySelector("#reset").onclick = () => this.resetRun();
     this.resetRun();
@@ -98,7 +100,8 @@ class GamePage extends Phaser.Scene {
     this.dustDirection = UPWARD;
   }
   resetRun() {
-    this.body.reset(drill ? SPAWN_X : 120, arena ? FLOOR - this.body.halfHeight : SPAWN_Y);
+    if (this.intro) this.body.reset(WIDTH / 2, HEIGHT / 2);
+    else this.body.reset(drill ? SPAWN_X : 120, arena ? FLOOR - this.body.halfHeight : SPAWN_Y);
     this.hint.setText("");
     this.boss?.reset();
     this.drawing?.reset();
@@ -106,7 +109,7 @@ class GamePage extends Phaser.Scene {
     this.hit.reset();
     this.practice.reset();
     if (this.previewHit) this.practice.ink = 100;
-    this.body.setAllowGravity(true);
+    this.body.setAllowGravity(!this.intro);
     this.facing = 1;
     this.lastX = this.body.center.x;
     this.runDistance = 0;
@@ -115,15 +118,28 @@ class GamePage extends Phaser.Scene {
     this.grounded = false;
     this.stars.forEach((star) => star.setVisible(true));
     this.dust.killAll();
+    if (this.intro) {
+      this.counter.setText("INK 0%");
+      this.intro.reset();
+    }
   }
   update(now, dt) {
     const k = this.keys,
       b = this.body;
     if (pressed(k.R)) this.resetRun();
-    const dir =
+    const ground = b.blocked.down || b.touching.down;
+    this.intro?.update(now, ground);
+    const entering = this.intro?.active;
+    if (entering) {
+      pressed(k.SPACE);
+      pressed(k.SHIFT);
+      pressed(k.E);
+      if (this.intro.drawing) return;
+    }
+    // Let the usual fall, landing squash and graphite dust play before GO.
+    const dir = entering ? 0 :
       Number(k.D.isDown || k.RIGHT.isDown) -
       Number(k.A.isDown || k.LEFT.isDown);
-    const ground = b.blocked.down || b.touching.down;
     this.hit.tick(now, ground);
     if (this.health?.hp === 0) {
       // Discard taps during the animation so they don't fire on respawn.
@@ -188,6 +204,7 @@ class GamePage extends Phaser.Scene {
       .setTexture(pose)
       .setFlipX(this.facing < 0)
       .setScale(1 / stretch, stretch);
+    if (entering) return;
     if (running && now - this.lastDust > 85) {
       this.dust.explode(2, b.center.x - this.facing * 15, b.bottom);
       this.lastDust = now;

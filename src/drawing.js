@@ -84,7 +84,7 @@ export class Drawing {
     this.lines = [];
     this.preview = scene.add.graphics().setAlpha(0.48);
     scene.input.on("pointerdown", p => {
-      if (p.button === 0 && p.y >= this.top && p.y <= this.bottom && scene.health.hp)
+      if (!scene.intro?.active && p.button === 0 && p.y >= this.top && p.y <= this.bottom && scene.health.hp)
         this.start = { x: p.x, y: p.y, id: p.id };
     });
     scene.input.on("pointerup", p => {

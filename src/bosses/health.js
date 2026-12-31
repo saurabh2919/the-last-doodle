@@ -2,16 +2,18 @@
 export class BossHealth {
   constructor(scene, name, max) {
     this.max = max;
-    scene.add.text(542, 24, name, {
+    this.hud = scene.add.container();
+    this.hud.add(scene.add.text(542, 24, name, {
       fontFamily: "Georgia", fontSize: "18px", fontStyle: "italic bold", color: "#212839",
-    }).setOrigin(0, 0.5);
+    }).setOrigin(0, 0.5));
     const width = 200 / max;
     this.segments = Array.from({ length: max }, (_, i) => {
       const x = 740 + (i + 0.5) * width;
-      scene.add.rectangle(x, 24, width - 4, 16, 0xfff9e7)
-        .setStrokeStyle(2, 0x212839);
+      this.hud.add(scene.add.rectangle(x, 24, width - 4, 16, 0xfff9e7)
+        .setStrokeStyle(2, 0x212839));
       return scene.add.rectangle(x, 24, width - 8, 12, 0xe9523e);
     });
+    this.hud.add(this.segments);
   }
 
   reset() {

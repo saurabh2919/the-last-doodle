@@ -20,6 +20,8 @@ Vite opens the star course. Use the links in the header to switch modes. If the 
 | `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Press R to retry after defeat. |
 | `/index.html` | Watch the animated character and boss studies. |
 
+In the classroom, Scribble draws itself at screen center and drops to the floor. On landing, the Professor descends and his name and health bar fade in. Controls unlock on GO after the countdown. Press R to replay the entrance and start a fresh duel.
+
 During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Press R to reset. This shortcut is disabled in the normal arena and production builds.
 
 ## Controls

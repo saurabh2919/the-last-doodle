@@ -5,6 +5,10 @@
 
 ## Resume after context compaction
 
+**Current milestone** · Finish the classroom duel from entrance through replay. The Professor’s six attacks, combinations and HP-based warnings are playable. The entrance and countdown are playable.
+
+**Resume here** · Next, build the defeat screen and retry choice. Follow with victory, then pause and resume. Keep this flow reusable for later bosses.
+
 > Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the three-star course and a 10-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 3 HP or below, watch for needles followed by a ruler and for stars paired with rain or a ruler. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
 
 The creator knows JavaScript and is learning game development. Explain changes using the relevant files and functions. Keep examples small enough to experiment with. The creator liked the parry timing and animations. Preserve those settings while testing new mechanics.
@@ -121,19 +125,26 @@ Only Professor Geometry is playable as an opponent. The other bosses are art stu
 
 ### Proposed next steps
 
+1. Complete the classroom duel flow described in the checkpoint above.
+2. Add the title screen, settings, level selection, tutorial and local progress. Use the existing course and drill as the opening tutorial.
+3. Prepare a second encounter using the shared mechanics. Test its unique silhouette, warnings and collision sizes before adding more moves.
+
+### Ongoing playtests and optional refinements
+
 1. Compare mouse and trackpad drawing when a mouse is available. Keep the practice drill accessible independently of the boss fight.
 2. Playtest the random mix, especially low-HP waits between pink targets. A possible later volley would warn separately from each direction and stagger the arrivals to allow successive parries.
 3. Check whether the shrinking polygon feels readable at each HP level. Give each boss one or two distinctive moves alongside reused patterns.
 4. Keep opportunities to parry and prevent unavoidable combinations. Verify new combinations from both walls and the center with no ink. Revisit boss HP and phase mapping together if fights end too quickly.
-5. Prepare a second encounter using the shared mechanics. Test its unique silhouette, warnings and collision sizes before adding more moves.
 
 ### Classroom layout
 
 The 960 × 600 canvas scales uniformly to fit the window. F toggles fullscreen where supported. The top 48 pixels hold hearts, ink and boss health. Only FPS appears below the page. The cached ivory notebook has worn edges, faint stains, construction sketches and a ruler floor at y = 572. Scribble and the Professor retain their original scale. The rain warning row starts at y = 216, below the hovering Professor, with the same 356 px distance to the floor. The incoming ball speeds are listed in the phase table below. Warning durations depend on the Professor’s remaining HP.
 
-Next, work on the entrance, countdown, defeat, retry, victory and pause flow. Follow with a title screen, settings, level selection, tutorial and local progress. Use the existing course and drill as the opening tutorial. Prioritize game feel and readability over a strict download limit.
+Prioritize game feel and readability over a strict download limit.
 
 ## Current classroom duel
+
+On entry and R, the empty classroom holds for 140 ms. Scribble draws itself at (480, 300) over 720 ms and drops under normal gravity. Floor contact triggers the usual squash and dust. The Professor descends and focuses on Scribble over 800 ms while his name and health bar fade in. The handwritten 3, 2 and 1 each last 520 ms. At GO (about 3.8 s), controls unlock and the opener is selected. GO fades away before the first warning. The course, drill and damage preview skip the intro.
 
 The separate arena at `/play.html?arena=classroom` shares the movement, parry, hearts and drawing systems. The ruler sits 100 logical pixels lower than the practice floor. The duel starts with zero ink. Earn ink through the same parries as in practice.
 

@@ -94,13 +94,9 @@ export class Practice {
     this.followUp = null;
     this.wave?.reset();
     this.wave = null;
-    const boss = this.scene.boss;
-    if (boss) {
-      this.pickAttack = boss.attacks.createAttackPicker();
-      this.nextAttack = this.pickAttack(boss.health.hp);
-      // Keep the opening hand cue at 450 ms even when the wind-up changes.
-      const warning = shotWarning(boss, this.nextAttack);
-      if (warning) this.nextShot = this.scene.time.now + 450 + warning;
+    if (this.scene.boss) {
+      this.nextAttack = null;
+      this.nextShot = Infinity;
     }
     this.side = 0;
     this.ball.setVisible(false);
@@ -108,6 +104,14 @@ export class Practice {
     this.ring.clear();
     this.trail.clear();
     this.flashUntil = 0;
+  }
+
+  startBoss(now) {
+    const boss = this.scene.boss;
+    this.pickAttack = boss.attacks.createAttackPicker();
+    this.nextAttack = this.pickAttack(boss.health.hp);
+    const warning = shotWarning(boss, this.nextAttack);
+    this.nextShot = now + (warning ? 450 + warning : 950);
   }
 
   launch(x, y) {

@@ -1,4 +1,5 @@
 import "../../sketch.js";
+import { HUD_HEIGHT, WIDTH as PAGE_WIDTH, HEIGHT as PAGE_HEIGHT } from "../arena.js";
 import { classroom, prepareClassroomAttacks } from "./classroom.js";
 import { BossHealth } from "./health.js";
 import { paint } from "../art.js";
@@ -39,6 +40,10 @@ export class Professor {
         .setStrokeStyle(1.4, 0x212839)
         .setRotation(-side * 0.3575));
     this.pupils = this.eyes.map(() => scene.add.circle(0, 0, 2.8, 0x151a27));
+    const clip = scene.make.graphics({ add: false });
+    clip.fillRect(0, HUD_HEIGHT, PAGE_WIDTH, PAGE_HEIGHT - HUD_HEIGHT);
+    this.entryMask = clip.createGeometryMask();
+    this.parts = [this.sprite, ...this.eyes, ...this.pupils];
     this.bounds = this.sprite.getBounds();
   }
 
@@ -50,6 +55,17 @@ export class Professor {
     this.health.reset();
     this.setHurt(false);
     this.update(0, this.scene.body.center);
+  }
+
+  enter(progress, target) {
+    // Slide in behind the HUD, settle, then look down at Scribble.
+    this.health.hud.setAlpha(Math.min(1, progress * 2));
+    if (progress === 0) this.parts.forEach(part => part.setMask(this.entryMask));
+    if (progress === 1 && this.sprite.mask) this.parts.forEach(part => part.clearMask());
+    const drop = Math.min(1, progress / 0.8) - 1;
+    const y = 143 + 150 * drop * drop * (2.3 * drop + 1.3);
+    this.sprite.setPosition(610, y);
+    this.lookAt(610, y, target, Math.max(0, (progress - 0.72) / 0.28));
   }
 
   shotOrigin(side) {
@@ -136,14 +152,19 @@ export class Professor {
     this.sprite.getBounds(this.bounds);
     if (this.recoil || !this.health.hp) return;
 
+    this.lookAt(x, y, target);
+  }
+
+  lookAt(x, y, target, focus = 1) {
+    const t = this.time;
     const gaze = Math.atan2(target.y - y, target.x - x);
     const blink = Math.min(1, Math.abs(t % 3.6 - 3.4) * 14);
     this.eyes.forEach((eye, i) => {
       const offset = (-17 + (i ? 22 : -22)) * SCALE;
       const cx = x + offset, cy = y - 14 * SCALE;
       eye.setPosition(cx, cy).setScale(1.18, 0.2 + 1.7 * blink);
-      this.pupils[i].setPosition(cx + 3.5 * Math.cos(gaze),
-        cy + 2.3 * blink * Math.sin(gaze)).setScale(1, blink);
+      this.pupils[i].setPosition(cx + 3.5 * focus * Math.cos(gaze),
+        cy + 2.3 * focus * blink * Math.sin(gaze)).setScale(1, blink);
     });
   }
 }
