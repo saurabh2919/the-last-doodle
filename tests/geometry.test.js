@@ -48,8 +48,8 @@ test("the polygon allows a grounded parry at every HP", () => {
 });
 
 test("a dash under the raised polygon clears either wall, then the same exit closes", () => {
-  for (const x of [26, 480, 934]) {
-    const s = scene(1);
+  for (const hp of [5, 4, 3, 2, 1]) for (const x of [26, 480, 934]) {
+    const s = scene(hp);
     const polygon = new ShrinkingPolygon(s);
     polygon.start(0, x);
     assert.ok(polygon.targets.every(p => p.y + 17 < 502));

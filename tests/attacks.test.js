@@ -62,7 +62,7 @@ test("rain keeps two lanes open and reuses its drops after reset", () => {
   const first = rain.drops[0];
   for (const x of [26, 934]) {
     rain.start(0, x);
-    assert.equal(rain.release, 780);
+    assert.equal(rain.release, 710);
     assert.ok(rain.drops.every(d => d.texture === "inkDrop"));
     assert.deepEqual(rain.drops.filter(d => !d.visible).map(d => d.x),
       [rain.safeX - 40, rain.safeX + 40]);
@@ -106,7 +106,7 @@ test("aimed shot locks the path before release and samples thin shields on long 
   const s = scene();
   const shot = new AimedShot(s);
   shot.start(100, 100);
-  assert.equal(shot.release, 550);
+  assert.equal(shot.release, 500);
   const angle = shot.shots[0].sprite.rotation;
   s.body.center.x = 880;
   s.boss.sprite.x = 720;
@@ -165,7 +165,7 @@ test("three parallel needles lock together, launch in sequence and block indepen
   const volley = new AimedShot(s);
   volley.start(0, 100);
   const [first, second, third] = volley.shots;
-  assert.deepEqual(volley.shots.map(s => s.release), [450, 500, 550]);
+  assert.deepEqual(volley.shots.map(s => s.release), [400, 450, 500]);
   for (const { sprite } of [second, third]) {
     assert.equal(sprite.rotation, first.sprite.rotation);
     assert.ok(Math.abs(Math.hypot(sprite.x - first.sprite.x, sprite.y - first.sprite.y) - 36) < 0.01);
@@ -188,7 +188,7 @@ test("lower HP shortens the warning and launch intervals and increases flight sp
   s.boss.attacks = classroom;
   const volley = new AimedShot(s);
   for (const [hp, warning, gap, speed] of [
-    [5, 950, 100, 600], [4, 700, 75, 660], [3, 450, 50, 780], [2, 350, 35, 885], [1, 280, 25, 970],
+    [5, 850, 100, 635], [4, 620, 75, 700], [3, 400, 50, 780], [2, 350, 35, 885], [1, 280, 25, 970],
   ]) {
     s.boss.health.hp = hp;
     volley.start(1000, 100);
@@ -239,7 +239,7 @@ test("only blue shots fire in staggered parallel lanes from the chosen hand", ()
   const volley = new BouncingVolley(s, 18);
   const pink = new BouncingShot(s.boss, 18);
   const shot = { ball: image(), feedback: { setText() {} } };
-  for (const [hp, speed] of [[5, 415], [4, 440], [3, 515], [2, 555], [1, 610]]) {
+  for (const [hp, speed] of [[5, 440], [4, 465], [3, 515], [2, 555], [1, 610]]) {
     s.boss.health.hp = hp;
     pink.launch(shot, { x: 480 }, 1);
     assert.equal(shot.ball.texture, "pinkStar");

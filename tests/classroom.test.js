@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createPatternPicker } from "../src/attacks/patterns.js";
 import { Practice } from "../src/parry.js";
 import { classroom } from "../src/bosses/classroom.js";
 
@@ -18,7 +19,7 @@ test("all six moves can open, with fewer pink attacks and more sweeps at lower H
 });
 
 test("low HP allows one hazard repeat and limits the wait for a pink target", () => {
-  for (const [hp, limit] of [[5, 4], [4, 5], [3, 7], [2, 9], [1, 11]]) {
+  for (const [hp, limit] of [[5, 4], [4, 5], [3, 5], [2, 6], [1, 6]]) {
     const pick = classroom.createAttackPicker(() => 0.999);
     const pattern = hp <= 2 ? ["sweep", "sweep", "dodgeBall"] : ["sweep", "dodgeBall"];
     for (let i = 0; i < limit; i++) assert.equal(pick(hp), pattern[i % pattern.length]);
@@ -67,29 +68,130 @@ test("scheduleBoss uses remaining HP, respects warnings and stops at victory", (
   practice.scheduleBoss(2000, "returned");
 });
 
-test("pink opportunities decrease with boss HP even after repeat and streak rules", () => {
-  // Keep one picker alive across turns so this includes forced pink attacks.
-  let seed = 24369;
+test("another boss can set its own HP, repeat rules, counters and combo timing", () => {
+  const pick = createPatternPicker({
+    weights: hp => hp === 9 ? { rain: 80, bounce: 10, pearl: 10 } : { sweep: 90, pearl: 10 },
+    counters: ["bounce", "pearl"],
+    rules: () => ({
+      maxHazards: 2, maxRepeat: 2,
+      combo: { minHazards: 2, chance: 1, launchAfter: { rain: 710 } },
+    }),
+  }, () => 0);
+  assert.equal(pick.followUp(9, pick(9)), null);
+  assert.equal(pick.followUp(9, pick(9)).delay, 710);
+  assert.deepEqual([pick(8), pick(8), pick(8)], ["sweep", "sweep", "pearl"]);
+});
+
+test("only rain and sweep can lead a star, with overlap reserved for the finale", () => {
+  for (const hp of [5, 4, 3, 2, 1]) {
+    const pick = classroom.createAttackPicker(() => 0.2);
+    for (let i = 1; i <= 4; i++) {
+      pick(hp);
+      assert.equal(pick.followUp(hp, "aimed"), null);
+      if (i < 3 || (hp === 1 && i === 3)) assert.equal(pick.followUp(hp, "rain"), null);
+    }
+    const follow = pick.followUp(hp, "sweep");
+    if (hp > 3) assert.equal(follow, null);
+    else {
+      assert.equal(!!follow.overlap, hp === 1);
+      assert.equal(follow.delay, hp === 1 ? 780 : 1240);
+    }
+  }
+});
+
+test("an entire duel has bounded waits and more paired counters at one HP", () => {
+  let seed = 73;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  let previousRate = 1;
-  for (let hp = classroom.maxHP; hp > 0; hp--) {
+  const pairs = [0, 0, 0, 0, 0, 0];
+  for (let run = 0; run < 1000; run++) {
     const pick = classroom.createAttackPicker(random);
-    let pink = 0, stars = 0;
-    const turns = 10000;
-    for (let i = 0; i < turns; i++) {
-      const move = pick(hp);
-      if (move === "bounce") stars++;
-      if (move === "bounce" || move === "polygon") pink++;
+    for (let hp = 5; hp > 0; hp--) {
+      let count = 0;
+      while (true) {
+        const move = (count && pick.afterDodge(hp)) || pick(hp);
+        if (move === "bounce" || move === "polygon") break;
+        assert.ok(++count <= [0, 6, 6, 5, 5, 4][hp]);
+        if (pick.followUp(hp, move)) {
+          pairs[hp]++;
+          break;
+        }
+      }
     }
-    const rate = pink / turns;
-    assert.ok(rate < previousRate, `Pink rate did not fall at ${hp} HP`);
-    const limits = { 5: [0.18, 0.18], 4: [0.14, 0.14], 3: [0.1, 0.1], 2: [0.05, 0.08], 1: [0.03, 0.075] };
-    const [starLimit, polygonLimit] = limits[hp];
-    assert.ok(stars / turns < starLimit, `Too many stars at ${hp} HP`);
-    assert.ok((pink - stars) / turns < polygonLimit, `Too many polygons at ${hp} HP`);
-    previousRate = rate;
+  }
+  assert.equal(pairs[4] + pairs[5], 0);
+  assert.ok(pairs[3] > 200 && pairs[2] > 400 && pairs[1] > pairs[2]);
+});
+
+test("a dodge can chain into a full ruler warning but never a third attack", () => {
+  const pick = classroom.createAttackPicker(() => 0.32);
+  const practice = Object.create(Practice.prototype);
+  practice.scene = { boss: { attacks: classroom, health: { hp: 1 } } };
+  practice.pickAttack = pick;
+  assert.equal(pick(1), "aimed");
+  assert.equal(pick(1), "aimed");
+  pick(1);
+  assert.equal(pick(1), "aimed");
+  practice.scheduleBoss(1000, "dodge");
+  assert.equal(practice.nextAttack, "sweep");
+  assert.equal(practice.nextShot, 1000);
+  assert.equal(pick.followUp(1, "sweep"), null);
+  assert.equal(pick.afterDodge(1), null);
+});
+
+test("a rain follow-up keeps its gap aim and schedules only one live star", () => {
+  for (const hp of [3, 1]) {
+    const practice = Object.create(Practice.prototype);
+    const boss = { health: { hp }, sprite: { x: 610 }, attacks: classroom, windUp() {} };
+    const target = { x: 934 };
+    const rain = {
+      safeX: 560, release: 1000,
+      start() { this.active = true; },
+      advance() { return null; },
+    };
+    const launches = [];
+    const rolls = hp === 1 ? [0.33, 0.54, 0.33, 0.15, 0] : [0.33, 0.54, 0.15, 0];
+    const pick = classroom.createAttackPicker(() => rolls.shift());
+    while (rolls.length > 2) pick(hp);
+    Object.assign(practice, {
+      scene: { boss }, pickAttack: pick, nextAttack: pick(hp), nextShot: 0,
+      waves: { rain }, ball: { visible: false }, feedback: { setText() {} },
+      attack: { launch(shot, aim) { launches.push(aim.x); shot.ball.visible = true; } },
+    });
+    practice.bossTurn(0, 16, target, 29);
+    const launch = hp === 1 ? 1260 : 1620;
+    practice.bossTurn(launch - 300, 16, target, 29);
+    assert.deepEqual(launches, []);
+    target.x = 650;
+    practice.bossTurn(launch, 16, target, 29);
+    assert.equal(launches.length, hp === 1 ? 1 : 0);
+    rain.active = false;
+    practice.bossTurn(launch + 16, 16, target, 29);
+    assert.deepEqual(launches, [560]);
+    assert.equal(practice.wave, null);
+    assert.equal(practice.followUp, null);
+  }
+});
+
+test("early warnings shorten for all moves while the last two phases keep their timings", () => {
+  for (const [hp, rain, sweep, needles, polygon, hand] of [
+    [5, 980, 810, 850, 330, 450],
+    [4, 830, 740, 620, 330, 450],
+    [3, 710, 680, 400, 330, 450],
+    [2, 660, 650, 350, 360, 500],
+    [1, 590, 570, 280, 360, 500],
+  ]) {
+    const phase = classroom.phase(hp);
+    assert.deepEqual([phase.rainWarning, phase.sweepWarning, phase.aimedWarning, phase.polygonWarning],
+      [rain, sweep, needles, polygon]);
+    const practice = Object.create(Practice.prototype);
+    practice.scene = { boss: { attacks: classroom, health: { hp } } };
+    for (const name of ["bounce", "dodgeBall"]) {
+      practice.pickAttack = () => name;
+      practice.scheduleBoss(1000, "dodge");
+      assert.equal(practice.nextShot, 1000 + phase.recovery.dodge + hand);
+    }
   }
 });

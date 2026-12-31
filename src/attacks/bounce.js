@@ -96,7 +96,7 @@ export class BouncingVolley {
   start(now, playerX, side) {
     const { boss } = this.scene;
     const hp = boss.health.hp;
-    const offsets = hp <= 2 ? this.style.lowOffsets : this.style.offsets;
+    const offsets = hp <= this.style.lowHp ? this.style.lowOffsets : this.style.offsets;
     this.side = side;
     this.origin = boss.shotOrigin(side);
     this.active = true;

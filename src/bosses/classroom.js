@@ -1,3 +1,4 @@
+import { createPatternPicker } from "../attacks/patterns.js";
 import { ShrinkingPolygon } from "./geometry.js";
 import { paint } from "../art.js";
 import { drawEdgeArrows } from "../attacks/arrows.js";
@@ -8,40 +9,46 @@ const PHASES = {
   5: {
     aimInward: true,
     gapDistance: 300,
-    rainWarning: 1100,
-    acceleration: 705,
-    bounceSpeed: 415,
-    sweepSpeed: 685,
-    sweepWarning: 900,
-    aimedWarning: 950,
+    ballWarning: 450,
+    polygonWarning: 330,
+    rainWarning: 980,
+    acceleration: 750,
+    bounceSpeed: 440,
+    sweepSpeed: 725,
+    sweepWarning: 810,
+    aimedWarning: 850,
     aimedSpacing: 100,
-    aimedSpeed: 600,
-    shrinkTime: 1760,
+    aimedSpeed: 635,
+    shrinkTime: 1660,
     tilt: 0,
     recovery: { dodge: 240, returned: 400, hurt: 550, beforePolygon: 520 },
   },
   4: {
     gapDistance: 310,
-    rainWarning: 930,
-    acceleration: 950,
-    bounceSpeed: 440,
-    sweepSpeed: 750,
-    sweepWarning: 820,
-    aimedWarning: 700,
+    ballWarning: 450,
+    polygonWarning: 330,
+    rainWarning: 830,
+    acceleration: 1010,
+    bounceSpeed: 465,
+    sweepSpeed: 795,
+    sweepWarning: 740,
+    aimedWarning: 620,
     aimedSpacing: 75,
-    aimedSpeed: 660,
-    shrinkTime: 1630,
+    aimedSpeed: 700,
+    shrinkTime: 1540,
     tilt: 0,
     recovery: { dodge: 215, returned: 380, hurt: 520, beforePolygon: 480 },
   },
   3: {
     gapDistance: 320,
-    rainWarning: 780,
+    ballWarning: 450,
+    polygonWarning: 330,
+    rainWarning: 710,
     acceleration: 1310,
     bounceSpeed: 515,
     sweepSpeed: 880,
-    sweepWarning: 740,
-    aimedWarning: 450,
+    sweepWarning: 680,
+    aimedWarning: 400,
     aimedSpacing: 50,
     aimedSpeed: 780,
     shrinkTime: 1395,
@@ -50,6 +57,7 @@ const PHASES = {
   },
   2: {
     gapDistance: 330,
+    polygonWarning: 360,
     rainWarning: 660,
     acceleration: 1780,
     bounceSpeed: 555,
@@ -64,6 +72,7 @@ const PHASES = {
   },
   1: {
     gapDistance: 340,
+    polygonWarning: 360,
     rainWarning: 590,
     acceleration: 2250,
     bounceSpeed: 610,
@@ -78,7 +87,24 @@ const PHASES = {
   },
 };
 
-const MAX_HAZARDS = { 5: 4, 4: 5, 3: 7, 2: 9, 1: 11 };
+// Timings are measured from the wave's release, including the star wind-up.
+const middle = {
+  minHazards: 3, chance: 0.45,
+  launchAfter: { rain: 620, sweep: 1240 },
+};
+const finale = {
+  minHazards: 4, chance: 0.8,
+  launchAfter: { rain: 260, sweep: 780 },
+  overlap: true,
+};
+const chains = { aimed: { next: "sweep", chance: 0.35 } };
+const RULES = {
+  5: { maxHazards: 4 },
+  4: { maxHazards: 5 },
+  3: { maxHazards: 5, combo: middle, chains },
+  2: { maxHazards: 6, maxRepeat: 2, combo: middle, chains },
+  1: { maxHazards: 6, maxRepeat: 2, combo: finale, chains: { aimed: { next: "sweep", chance: 0.6 } } },
+};
 
 // Relative weights before applying repeat and streak limits.
 const WEIGHTS = {
@@ -89,40 +115,16 @@ const WEIGHTS = {
   1: { bounce: 0.25, polygon: 0.75, rain: 21, aimed: 21, dodgeBall: 27, sweep: 30 },
 };
 
-function isPink(name) {
-  return name === "bounce" || name === "polygon";
-}
-
-function createAttackPicker(random = Math.random) {
-  let previous;
-  let repeated = false;
-  let unparryableStreak = 0;
-  return function pickAttack(hp) {
-    // At low HP a hazard can appear twice, but a pink target must still arrive.
-    const maxHazards = MAX_HAZARDS[hp];
-    const eligible = Object.entries(WEIGHTS[hp]).filter(([name]) => {
-      if (isPink(name)) return name !== previous;
-      if (unparryableStreak >= maxHazards) return false;
-      return name !== previous || (hp <= 2 && !repeated);
-    });
-    const total = eligible.reduce((sum, [, weight]) => sum + weight, 0);
-    let roll = random() * total;
-    for (const [name, weight] of eligible) {
-      roll -= weight;
-      if (roll < 0) {
-        repeated = name === previous;
-        previous = name;
-        unparryableStreak = isPink(name) ? 0 : unparryableStreak + 1;
-        return name;
-      }
-    }
-  };
-}
+const patterns = {
+  weights: hp => WEIGHTS[hp],
+  rules: hp => RULES[hp],
+  counters: ["bounce", "polygon"],
+};
 
 export const classroom = {
   phase: (hp) => PHASES[hp],
   maxHP: 5,
-  createAttackPicker,
+  createAttackPicker: random => createPatternPicker(patterns, random),
   shapes: { polygon: ShrinkingPolygon },
   aimed: {
     texture: "compassNeedle",
@@ -137,10 +139,15 @@ export const classroom = {
     color: 0x245acb,
     dodgeOnly: true,
     offsets: [-52, 0, 52],
+    lowHp: 2,
     lowOffsets: [-78, -26, 26, 78],
     spacingMs: 100,
   },
-  rain: { texture: "rainTriangle", guide: 0x99501c, marker: 0xffca42 },
+  rain: {
+    texture: "rainTriangle", guide: 0x99501c, marker: 0xffca42,
+    // A runner can still be a full lane away when the final star fires.
+    followUpTarget: wave => ({ x: wave.safeX }),
+  },
   sweep: {
     texture: "sweepRuler",
     color: 0xffca42,

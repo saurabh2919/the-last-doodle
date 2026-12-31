@@ -38,9 +38,13 @@ During development, open `/play.html?arena=classroom&preview=damage` and press H
 
 The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Use R to retry and the browser Back button to return if you entered from practice.
 
-Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of attacks between pink targets rises from 4 to 5, 7, 9 and finally 11 as the Professor loses HP.
+Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of hazards between pink targets is 4, 5, 5, 6 and 6 from full health to 1 HP.
 
-Watch the professor raise his ruler. Pink marks around one hand tell you where the star will launch. He aims at your horizontal position when he fires. A distant shot can bounce off the ruler before reaching you. If you dodge, the bounced star clears once it has passed you. Press E just before it touches Scribble, even if it comes from behind. You earn ink immediately. The professor loses a health segment when the returned star reaches him.
+- **5–4 HP** · Learn each attack separately.
+- **3–2 HP** · Watch the Professor’s hand while jumping a ruler or escaping rain. A pink flash can warn of a star arriving after the hazard clears. Get ready to jump if the edge arrows appear immediately after the needles.
+- **1 HP** · The star can launch while the triangles or ruler are still moving. For paired rain, run and dash into the gap. The star aims there even if you shelter under a drawn roof. For a paired ruler, jump first and watch for the star on your way down.
+
+Watch the professor raise his ruler. Pink marks around one hand tell you where the star will launch. He aims at your horizontal position when he fires, except during paired rain, when he aims at the center of the gap. A distant shot can bounce off the floor before reaching you. If you dodge, the bounced star clears once it has passed you. Press E just before it touches Scribble, even if it comes from behind. You earn ink immediately. The professor loses a health segment when the returned star reaches him.
 
 **Blue X means dodge.** A blue X marks the firing hand. Three balls launch 100 ms apart, increasing to four when the Professor reaches 2 HP. They spread side by side and bounce once. Run or dash clear of the whole group after the first launch. Shields cannot stop them, and a parry breaks on contact. The volley costs at most one heart. Pink stars still launch individually.
 
@@ -48,7 +52,7 @@ Striped triangles mark the rain lanes. Follow the dotted paths to see where they
 
 Three yellow arrows flash at the edge where the ruler enters. Watch the striped ruler enter from the far side. **Hold Space as it approaches** to clear its full length. You can also jump onto a horizontal line drawn about one Scribble height above the floor. The ruler passes through shields and breaks a parry. It moves faster as the professor loses health.
 
-**Three striped compass needles** lock onto parallel paths. As the Professor loses hearts, the warning shortens from 950 to 700, 450, 350 and finally 280 ms. The gap between shots falls from 100 to 25 ms, and the needles fly faster. Start moving when you see the dotted lines and tap Shift to clear the whole group. With ink, draw a line across all three paths and release it before impact. A parry breaks on contact.
+**Three striped compass needles** lock onto parallel paths. As the Professor loses hearts, the warning shortens from 850 to 620, 400, 350 and finally 280 ms. The gap between shots falls from 100 to 25 ms, and the needles fly faster. Start moving when you see the dotted lines and tap Shift to clear the whole group. With ink, draw a line across all three paths and release it before impact. A parry breaks on contact.
 
 **Shrinking Polygon.** As the pentagon appears, hold A or D and tap Shift to dash under a raised corner. Near a wall, head toward the middle of the page. The corners drop and close both exits. A late dash costs a heart. If you stay inside, tap E as a pink corner approaches. The thin line between the corners is harmless. At one heart the shape tilts as it shrinks.
 
@@ -84,6 +88,7 @@ Open `/play.html` on the preview server. The root page shows the art studies. To
 | [src/bosses/geometry.js](src/bosses/geometry.js) | Shrinking Polygon and pink target priority |
 | [src/arena.js](src/arena.js) | Classroom dimensions, HUD boundary, floor and rain height |
 | [src/paper.js](src/paper.js) | Cached paper tint, grain and worn edges |
+| [src/attacks/patterns.js](src/attacks/patterns.js) | Shared boss attack selection, streak limits and two-move combinations |
 | [src/bosses/classroom.js](src/bosses/classroom.js) | Classroom attack art, attack weights and tuning by boss health |
 | [src/attacks/arrows.js](src/attacks/arrows.js) | Reusable directional warnings |
 | [src/attacks/aimed.js](src/attacks/aimed.js) | Locked aim, straight flight and shield checks |

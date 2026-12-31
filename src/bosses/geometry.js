@@ -73,7 +73,7 @@ export class ShrinkingPolygon {
     this.elapsed = 0;
     this.centerX = Math.max(130, Math.min(830, playerX));
     // At a wall the outline shifts inward. Allow time to run the extra distance.
-    this.release = now + 360 + Math.abs(this.centerX - playerX) / 310 * 1000;
+    this.release = now + this.phase.polygonWarning + Math.abs(this.centerX - playerX) / 310 * 1000;
     this.draw(0);
     this.g.setAlpha(0.35);
   }

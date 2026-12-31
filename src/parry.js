@@ -14,6 +14,11 @@ function bounceStyle(attacks, name) {
   if (name === "bounce" || name === "dodgeBall") return attacks[name];
 }
 
+function shotWarning(boss, name) {
+  const style = bounceStyle(boss.attacks, name);
+  return style ? boss.attacks.phase(boss.health.hp).ballWarning ?? style.warning : 0;
+}
+
 const impacts = {
   parry: { color: 0x188571, particles: 15 },
   perfect: { color: 0xe69b00, particles: 30 },
@@ -86,12 +91,16 @@ export class Practice {
     this.striped = false;
     this.nextShot = this.scene.time.now + 950;
     this.returning = false;
+    this.followUp = null;
     this.wave?.reset();
     this.wave = null;
     const boss = this.scene.boss;
     if (boss) {
       this.pickAttack = boss.attacks.createAttackPicker();
       this.nextAttack = this.pickAttack(boss.health.hp);
+      // Keep the opening hand cue at 450 ms even when the wind-up changes.
+      const warning = shotWarning(boss, this.nextAttack);
+      if (warning) this.nextShot = this.scene.time.now + 450 + warning;
     }
     this.side = 0;
     this.ball.setVisible(false);
@@ -120,50 +129,79 @@ export class Practice {
   scheduleBoss(now, outcome) {
     const { attacks, health } = this.scene.boss;
     if (!health.hp) return;
-    const next = this.pickAttack(health.hp);
+    const linked = outcome === "dodge" && this.pickAttack.afterDodge?.(health.hp);
+    const next = linked || this.pickAttack(health.hp);
     this.nextAttack = next;
     // nextShot is the launch deadline for a bounce and the warning start for waves.
     const { recovery } = attacks.phase(health.hp);
     const pause = next === "polygon"
       ? Math.max(recovery[outcome], recovery.beforePolygon ?? 0)
-      : recovery[outcome];
-    this.nextShot = now + pause + (bounceStyle(attacks, next)?.warning ?? 0);
+      : linked ? 0 : recovery[outcome];
+    this.nextShot = now + pause + shotWarning(this.scene.boss, next);
+  }
+
+  fireShot(now, target, name, deadline, hold = false) {
+    const boss = this.scene.boss;
+    const style = boss.attacks[name];
+    const until = deadline - now;
+    const warning = shotWarning(boss, name);
+    if (until > warning) return false;
+    // Keep the firing hand fixed for the whole warning.
+    if (!this.side) this.side = target.x < boss.sprite.x ? -1 : 1;
+    if (until > 0 || hold) {
+      boss.windUp(1 - Math.max(0, until) / warning, this.side, style.color, style.dodgeOnly);
+      return false;
+    }
+    boss.windUp(0);
+    if (name === "dodgeBall") {
+      this.feedback.setText("");
+      this.wave = this.waves.dodgeBall;
+      this.wave.start(now, target.x, this.side);
+    } else {
+      this.attack.launch(this, target, this.side);
+    }
+    this.side = 0;
+    return true;
   }
 
   bossTurn(now, dt, target, reach) {
-    const boss = this.scene.boss;
     const wave = this.wave;
+    const contact = wave?.advance(now, dt, reach) ?? null;
+    if (wave && !wave.active) this.wave = null;
+
+    // Keep the star and its lead on one turn. Only the star schedules
+    // the next turn, even if a roof clears the lead early.
+    if (this.followUp) {
+      const { deadline, overlap, aim } = this.followUp;
+      if (this.fireShot(now, aim ?? target, "bounce", deadline, !!this.wave && !overlap))
+        this.followUp = null;
+      return contact;
+    }
+    if (this.ball.visible) return contact;
     if (wave) {
-      const contact = wave.advance(now, dt, reach);
       if (!wave.active) {
-        this.wave = null;
         this.scheduleBoss(now, wave.hit ? "hurt" : "dodge");
         this.feedback.setText("");
       }
       return contact;
     }
-    const until = this.nextShot - now;
+
+    const boss = this.scene.boss;
     const next = this.nextAttack;
-    const bounce = bounceStyle(boss.attacks, next);
-    if (bounce) {
-      if (until > bounce.warning) return null;
-      // Keep the firing hand fixed throughout the warning, even if Scribble dashes.
-      if (!this.side) this.side = target.x < boss.sprite.x ? -1 : 1;
-      boss.windUp(until > 0 ? 1 - until / bounce.warning : 0, this.side, bounce.color, bounce.dodgeOnly);
-      if (until > 0) return null;
-      if (next === "dodgeBall") {
-        this.feedback.setText("");
-        this.wave = this.waves.dodgeBall;
-        this.wave.start(now, target.x, this.side);
-      } else {
-        this.attack.launch(this, target, this.side);
-      }
-      this.side = 0;
-    } else {
-      if (until > 0) return null;
+    if (bounceStyle(boss.attacks, next)) {
+      this.fireShot(now, target, next, this.nextShot);
+    } else if (now >= this.nextShot) {
       this.feedback.setText("");
       this.wave = this.waves[next];
       this.wave.start(now, target.x);
+      const follow = this.pickAttack.followUp?.(boss.health.hp, next);
+      if (follow) {
+        this.followUp = {
+          deadline: this.wave.release + follow.delay,
+          overlap: follow.overlap,
+          aim: boss.attacks[next]?.followUpTarget?.(this.wave),
+        };
+      }
     }
     return null;
   }
@@ -213,7 +251,7 @@ export class Practice {
 
     const { boss, previewHit } = this.scene;
     const reach = p.prepare(now, pressed);
-    const hazard = boss && boss.health.hp && !ball.visible && !previewHit
+    let hazard = boss && boss.health.hp && !previewHit && (!ball.visible || this.wave)
       ? this.bossTurn(now, dt, body.center, reach) : null;
 
     if (ball.visible) {
@@ -228,8 +266,12 @@ export class Practice {
       }
       if (finished) {
         ball.setVisible(false);
-        if (boss) this.scheduleBoss(now, this.returning ? "returned" : "dodge");
-        else this.nextShot = now + 500;
+        if (boss) {
+          this.wave?.reset();
+          this.wave = null;
+          hazard = null;
+          this.scheduleBoss(now, this.returning ? "returned" : "dodge");
+        } else this.nextShot = now + 500;
         if (this.striped) this.feedback.setText("Dodged!");
         if (boss) this.feedback.setText(boss.health.hp ? "" : "Page complete!");
       } else {
@@ -245,18 +287,39 @@ export class Practice {
       this.nextShot = now + 1100;
     }
 
-    // Resolve the nearest live projectile once per frame, including a whole rain wave.
-    const sweeping = this.sweep?.active;
+    // A distant lead must not mask the star. A stripe touching the ring
+    // still breaks a parry, including on the frame the star arrives.
+    if (hazard && ball.visible && Math.hypot(hazard.x - x, hazard.y - y) > reach + (this.wave.radius ?? 0))
+      hazard = null;
+    const sweeping = hazard && this.sweep?.active;
     const projectile = hazard || ball;
     const shape = this.wave?.kind ? this.wave : null;
     const blue = this.wave instanceof BouncingVolley;
     const unparryable = shape ? hazard === shape.edge : !!hazard || this.striped;
     const distance = (hazard || (ball.visible && !this.returning)) && !this.scene.hit.protected(now)
       ? Math.hypot(projectile.x - x, projectile.y - y) : Infinity;
-    const result = p.resolve(now, distance, unparryable, sweeping ? 0 : this.wave?.radius ?? BALL);
+    const result = p.resolve(now, distance, unparryable, hazard ? this.wave.radius ?? 0 : BALL);
     if (impacts[result]) this.impact(result, x, y, now, projectile);
     if (result === "hit" || result === "broken") {
-      if (shape) {
+      if (this.followUp || (this.wave && ball.visible)) {
+        // One hit per pair. If the star hasn't fired, give it a fresh
+        // warning after recovery so the promised counter is never lost.
+        const pending = this.followUp;
+        this.followUp = null;
+        this.side = 0;
+        boss.windUp(0);
+        this.scene.hit.begin(now, sweeping ? this.sweep.direction : hazard ? 0 : this.vx,
+          sweeping ? 0 : hazard ? 1 : this.vy);
+        this.wave?.reset();
+        this.wave = null;
+        ball.setVisible(false);
+        this.trail.clear();
+        if (pending && this.scene.health.hp) {
+          this.nextAttack = "bounce";
+          this.nextShot = now + boss.attacks.phase(boss.health.hp).recovery.hurt + shotWarning(boss, "bounce");
+        } else if (this.scene.health.hp) this.scheduleBoss(now, "hurt");
+        this.feedback.setText(hazard ? "Dodge first!" : "Missed!");
+      } else if (shape) {
         const length = distance || 1;
         this.scene.hit.begin(now, (x - hazard.x) / length, (y - hazard.y) / length);
         shape.reset();
@@ -291,6 +354,8 @@ export class Practice {
         shape.breakApart();
         this.wave = null;
       } else {
+        this.wave?.reset();
+        this.wave = null;
         this.vx *= -1;
         this.vy *= -1;
       }
