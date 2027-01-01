@@ -203,8 +203,8 @@
       margin: 0 0 1.2em;
     }
     dialog :is(button, a):focus { outline: none; }
-    dialog :is(button, a):hover,
-    dialog section:not(:has(:hover)) :focus-visible {
+    dialog:not(.keyboard-nav) :is(button, a):hover,
+    dialog.keyboard-nav :is(button, a):focus {
       outline: 2px dashed #212839;
       outline-offset: 5px;
     }
@@ -251,7 +251,7 @@
     </dialog>
     <dialog id="pause-menu" aria-labelledby="paused" aria-describedby="current-mode">
       <h2 id="paused" aria-label="Paused">
-        <svg viewBox="0 0 300 102" aria-hidden="true">
+        <svg viewBox="0 0 314 102" aria-hidden="true">
           <path id="pause-letters" stroke-width="8" d="M12 74 L17 16 C63 4 60 50 15 47
             M50 74 L76 15 L90 73 M60 52 L86 51
             M108 15 C104 51 96 78 123 74 Q141 72 144 15

@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import { prepareArt, ledges, RUN_DISTANCE, RUN_FRAMES } from "./art.js";
 
 import { setupPauseMenu } from "./pause-menu.js";
+import { setupGameDialog } from "./game-dialog.js";
 import { DuelIntro } from "./intro.js";
 import { Professor } from "./bosses/professor.js";
 import { Drawing } from "./drawing.js";
@@ -26,13 +27,10 @@ class GamePage extends Phaser.Scene {
     document.querySelector("#mode").hidden = drill;
     document.querySelector("#arena").hidden = arena;
     if (arena) {
-      this.defeat = document.querySelector("#defeat");
-      this.defeat.oncancel = event => event.preventDefault();
-      this.defeat.onkeydown = event => {
-        // Keep menu keystrokes out of Phaser's gameplay input queue.
-        event.stopPropagation();
+      this.defeat = setupGameDialog("#defeat", event => {
         if (event.code === "KeyR" && !event.repeat) this.resetRun();
-      };
+      });
+      this.defeat.oncancel = event => event.preventDefault();
       this.defeat.querySelector("#retry").onclick = () => this.resetRun();
       this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT);
       document.title = "The Last Doodle · Forgotten Classroom";

@@ -1,6 +1,8 @@
+import { setupGameDialog } from "./game-dialog.js";
+
 // DOM controls stay usable while Phaser has suspended scene input and physics.
 export function setupPauseMenu(scene, drill) {
-  const menu = document.querySelector("#pause-menu");
+  const menu = setupGameDialog("#pause-menu");
   const pause = document.querySelector("#pause");
   const other = document.querySelector(drill ? "#course" : "#mode");
   const change = menu.querySelector("#switch-mode");
@@ -51,9 +53,6 @@ export function setupPauseMenu(scene, drill) {
   }
   document.addEventListener("keydown", onKey, true);
   scene.events.once("shutdown", () => document.removeEventListener("keydown", onKey, true));
-  menu.onkeydown = event => {
-    event.stopPropagation();
-  };
   menu.oncancel = event => {
     event.preventDefault();
     resume();

@@ -10,6 +10,8 @@ The project groups code by gameplay responsibility. If you know Angular or Nest,
 4. **Show the result.** HitReaction handles knockback and protection. Health handles death. The scene updates the HUD. Phaser renders the objects at their current positions.
 5. **Retry.** GamePage.resetRun resets existing objects. The drill restarts automatically after death. At the point the drill starts redrawing, Health.readyForRetry lets GamePage show the defeat dialog in play.html. Each boss supplies its own defeatTaunt for the note. The dialog keeps keyboard focus on the choices. Retry and R both call resetRun, which closes the dialog and replays the entrance. Practice Arena links to the drill.
 
+[Game dialogs](src/game-dialog.js) share keyboard and pointer handling. Pause and defeat have separate markup in play.html with shared notebook styles. Enter activates the focused action. Tab reveals keyboard focus and pointer movement returns to hover highlighting.
+
 [Pause menu](src/pause-menu.js) pauses training, the duel entrance and combat with Esc and cancels unfinished strokes. The DOM dialog can receive input while Phaser is paused. GamePage.playTime subtracts paused milliseconds from scene time so shot deadlines, platform expiry, cooldowns and respawn stay synchronized. Switching modes loads a new page.
 
 For example, to change how far the ruler travels per second, edit sweepSpeed in [classroom.js](src/bosses/classroom.js). GroundSweep.start reads it once. GroundSweep.advance multiplies it by elapsed seconds. Changing the ruler's stripes only requires editing prepareClassroomAttacks.
