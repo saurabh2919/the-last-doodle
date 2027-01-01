@@ -1,5 +1,6 @@
-import { WIDTH, HEIGHT, HUD_HEIGHT } from "./arena.js";
-import { paint, REDRAW_FRAMES } from "./art.js";
+import type { GameScene } from "./shared/interfaces/scene.ts";
+import { WIDTH, HEIGHT, HUD_HEIGHT } from "./shared/constants/arena.ts";
+import { paint, REDRAW_FRAMES } from "./art.ts";
 
 const DRAW = 140, DROP = DRAW + 720;
 // From here on, all times are relative to actual floor contact.
@@ -14,7 +15,7 @@ const lettering = [
   "M-32 -22 C-40 -62 -102 3 -74 30 Q-49 46 -33 4 L-55 8 M12 -35 C-17 -40 -31 38 1 34 C31 32 44 -36 12 -35 M71 -38 L59 11 M55 30 L54 34",
 ];
 
-function drawBeat(c, path, go) {
+function drawBeat(c: CanvasRenderingContext2D, path: string, go: boolean) {
   c.translate(110, 61);
   const ink = new Path2D(path);
   c.lineWidth = 14;
@@ -31,7 +32,15 @@ function drawBeat(c, path, go) {
 }
 
 export class DuelIntro {
-  constructor(scene) {
+  active = false;
+  drawing = false;
+  start: number | null = null;
+  landedAt: number | null = null;
+
+  readonly scene;
+  readonly label;
+
+  constructor(scene: GameScene) {
     this.scene = scene;
     lettering.forEach((path, i) => paint(scene, "beat" + i, 220, 124,
       c => drawBeat(c, path, i === 3)));
@@ -45,10 +54,10 @@ export class DuelIntro {
     this.landedAt = null;
     this.label.setVisible(false);
     this.scene.sprite.setVisible(false).setScale(1).setFlipX(false);
-    this.scene.boss.enter(0, this.scene.body.center);
+    this.scene.boss!.enter(0, this.scene.body.center);
   }
 
-  update(now, ground) {
+  update(now: number, ground: boolean) {
     if (!this.active && !this.label.visible) return;
     const { sprite, body, boss, combat } = this.scene;
     if (this.drawing) {
@@ -70,7 +79,7 @@ export class DuelIntro {
       this.landedAt = now;
     }
     const age = now - this.landedAt;
-    if (this.active) boss.enter(Math.min(1, age / COUNT), body.center);
+    if (this.active) boss!.enter(Math.min(1, age / COUNT), body.center);
     if (age >= FINISH) this.label.setVisible(false);
     else if (age >= COUNT) {
       const beat = Math.floor((age - COUNT) / BEAT);
@@ -82,7 +91,7 @@ export class DuelIntro {
     }
     if (this.active && age >= GO) {
       this.active = false;
-      combat.scheduler.start(now);
+      combat.scheduler!.start(now);
     }
   }
 }

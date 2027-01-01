@@ -1,15 +1,32 @@
-function bounceStyle(attacks, name) {
+import type { AttackScene, AttackSet, Wave } from "../shared/interfaces/attacks.ts";
+import type { Boss } from "../shared/interfaces/boss.ts";
+import type { Combat } from "./combat.ts";
+
+type Aim = { x: number };
+
+function bounceStyle(attacks: AttackSet, name: string) {
   if (name === "bounce" || name === "dodgeBall") return attacks[name];
 }
 
-function shotWarning(boss, name) {
+function shotWarning(boss: Boss, name: string) {
   const style = bounceStyle(boss.attacks, name);
   return style ? boss.attacks.phase(boss.health.hp).ballWarning ?? style.warning : 0;
 }
 
 // One scheduler per duel. The shared shot carries the sprite and flight state.
 export class AttackScheduler {
-  constructor(scene, shot, waves) {
+  side = 0;
+  nextShot = 0;
+  wave: Wave | null = null;
+  followUp: { deadline: number; overlap?: boolean; aim?: Aim } | null = null;
+  pickAttack: ReturnType<AttackSet["createAttackPicker"]> | null = null;
+  nextAttack: string | null = null;
+
+  readonly scene;
+  readonly shot;
+  readonly waves;
+
+  constructor(scene: AttackScene, shot: Combat, waves: Record<string, Wave>) {
     this.scene = scene;
     this.shot = shot;
     this.waves = waves;
@@ -30,7 +47,7 @@ export class AttackScheduler {
     this.wave = null;
   }
 
-  interrupt(now, alive) {
+  interrupt(now: number, alive: boolean) {
     const pending = this.followUp;
     this.followUp = null;
     this.side = 0;
@@ -45,7 +62,7 @@ export class AttackScheduler {
     } else this.schedule(now, "hurt");
   }
 
-  start(now) {
+  start(now: number) {
     const boss = this.scene.boss;
     this.pickAttack = boss.attacks.createAttackPicker();
     this.nextAttack = this.pickAttack(boss.health.hp);
@@ -53,9 +70,9 @@ export class AttackScheduler {
     this.nextShot = now + (warning ? 450 + warning : 950);
   }
 
-  schedule(now, outcome) {
+  schedule(now: number, outcome: "dodge" | "returned" | "hurt") {
     const { attacks, health } = this.scene.boss;
-    if (!health.hp || this.scene.previewHit) return;
+    if (!health.hp || this.scene.previewHit || !this.pickAttack) return;
     const linked = outcome === "dodge" && this.pickAttack.afterDodge?.(health.hp);
     const next = linked || this.pickAttack(health.hp);
     this.nextAttack = next;
@@ -67,9 +84,10 @@ export class AttackScheduler {
     this.nextShot = now + pause + shotWarning(this.scene.boss, next);
   }
 
-  fireShot(now, target, name, deadline, hold = false) {
+  fireShot(now: number, target: Aim, name: string, deadline: number, hold = false) {
     const boss = this.scene.boss;
-    const style = boss.attacks[name];
+    const style = bounceStyle(boss.attacks, name);
+    if (!style) throw new Error("Unknown shot " + name);
     const until = deadline - now;
     const warning = shotWarning(boss, name);
     if (until > warning) return false;
@@ -85,13 +103,13 @@ export class AttackScheduler {
       this.wave = this.waves.dodgeBall;
       this.wave.start(now, target.x, this.side);
     } else {
-      this.shot.attack.launch(this.shot, target, this.side);
+      this.shot.attack!.launch(this.shot, target, this.side);
     }
     this.side = 0;
     return true;
   }
 
-  advance(now, dt, target, reach) {
+  advance(now: number, dt: number, target: Aim, reach: number) {
     const wave = this.wave;
     const contact = wave?.advance(now, dt, reach) ?? null;
     if (wave && !wave.active) this.wave = null;
@@ -115,6 +133,7 @@ export class AttackScheduler {
 
     const boss = this.scene.boss;
     const next = this.nextAttack;
+    if (!next || !this.pickAttack) return null;
     if (bounceStyle(boss.attacks, next)) {
       this.fireShot(now, target, next, this.nextShot);
     } else if (now >= this.nextShot) {
@@ -122,15 +141,15 @@ export class AttackScheduler {
       this.wave = this.waves[next];
       this.wave.start(now, target.x);
       const follow = this.pickAttack.followUp?.(boss.health.hp, next);
-      if (follow) {
+      if (follow && this.wave.release !== undefined) {
         this.followUp = {
           deadline: this.wave.release + follow.delay,
           overlap: follow.overlap,
-          aim: boss.attacks[next]?.followUpTarget?.(this.wave),
+          aim: next === "rain" || next === "sweep"
+            ? boss.attacks[next].followUpTarget?.(this.wave) : undefined,
         };
       }
     }
     return null;
   }
-
 }

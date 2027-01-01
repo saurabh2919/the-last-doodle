@@ -1,8 +1,7 @@
-import type { BossId } from "./bosses/registry.ts";
-import { WIDTH, HEIGHT, FLOOR } from "./arena.js";
-import { PRACTICE_GOAL } from "./parry.ts";
+import { WIDTH, HEIGHT, FLOOR } from "./shared/constants/arena.ts";
+import { PRACTICE_GOAL } from "./shared/constants/parry.ts";
 
-type Platform = [x: number, y: number, width: number];
+import type { Level, Platform } from "./shared/interfaces/level.ts";
 
 const ledges: Platform[] = [
   [0, 472, WIDTH],
@@ -12,16 +11,6 @@ const ledges: Platform[] = [
 ];
 
 // Keep menu data independent of Phaser so the title can use it too.
-export interface Level {
-  name: string;
-  title: string;
-  href: string;
-  height: number;
-  layout: Platform[];
-  instructions: string;
-  boss?: BossId;
-}
-
 export const levels = {
   course: {
     name: "Star course",

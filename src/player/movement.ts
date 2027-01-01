@@ -1,10 +1,11 @@
+import type { GameScene } from "../shared/interfaces/scene.ts";
 import Phaser from "phaser";
-import { RUN_DISTANCE, RUN_FRAMES } from "../art.js";
+import { RUN_DISTANCE, RUN_FRAMES } from "../art.ts";
 
 const pressed = Phaser.Input.Keyboard.JustDown;
 
 // Hit reactions and drawing also use the scene's facing and landing timers.
-export function movePlayer(scene, now, dt, dir, ground, entering) {
+export function movePlayer(scene: GameScene, now: number, dt: number, dir: number, ground: boolean, entering: boolean | undefined) {
   const { keys: k, body: b } = scene;
   if (ground) {
     scene.lastGround = now;

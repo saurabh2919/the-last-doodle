@@ -1,9 +1,23 @@
-// Aim through the floor so a distant shot skips up into Scribble's path.
-import { FLOOR, HUD_HEIGHT } from "../arena.js";
+import type Phaser from "phaser";
+import type { Point, Velocity } from "../shared/interfaces/geometry.ts";
+import type { Boss } from "../shared/interfaces/boss.ts";
+import type { AttackScene, Shot } from "../shared/interfaces/attacks.ts";
+
+import { FLOOR, HUD_HEIGHT } from "../shared/constants/arena.ts";
+
+interface VolleyShot extends Shot {
+  flight: BouncingShot;
+  hand: Point;
+  offset: number;
+  distance: number;
+  release: number;
+  pending: boolean;
+}
 
 const RETURN_SPEED = 780;
 
-function aim(shot, x, y, targetX, radius) {
+// Aim through the floor so a distant shot skips up into Scribble's path.
+function aim(shot: Velocity, x: number, y: number, targetX: number, radius: number) {
   const dx = targetX - x;
   const dy = FLOOR - radius + 52 - y;
   const length = Math.hypot(dx, dy);
@@ -12,13 +26,20 @@ function aim(shot, x, y, targetX, radius) {
 }
 
 export class BouncingShot {
-  constructor(boss, radius) {
+  speed = 0;
+  bounced = false;
+
+  readonly boss;
+  readonly style;
+  readonly radius;
+
+  constructor(boss: Boss, radius: number) {
     this.boss = boss;
     this.style = boss.attacks.bounce;
     this.radius = radius;
   }
 
-  launch(shot, target, side) {
+  launch(shot: Shot & { feedback: Phaser.GameObjects.Text }, target: Pick<Point, "x">, side: number) {
     const { x, y } = this.boss.shotOrigin(side);
     const ball = shot.ball;
     ball.setTexture(this.style.texture).setPosition(x, y).setVisible(true);
@@ -30,7 +51,7 @@ export class BouncingShot {
   }
 
   // Returns true when the projectile has left play.
-  advance(shot, dt, player) {
+  advance(shot: Shot, dt: number, player: Point) {
     const ball = shot.ball;
     const seconds = Math.min(dt, 50) / 1000;
     if (shot.returning) {
@@ -76,13 +97,30 @@ export class BouncingShot {
 
 // A single aim decision, with an independent floor bounce for each lane.
 export class BouncingVolley {
-  constructor(scene, radius) {
+  speed = 0;
+  count = 0;
+  origin: Point = { x: 0, y: 0 };
+  side = 0;
+  vx = 0;
+  vy = 0;
+  active = false;
+
+  readonly scene;
+  readonly radius;
+  readonly style;
+  readonly shots;
+
+  constructor(scene: AttackScene, radius: number) {
     this.scene = scene;
     this.radius = radius;
-    this.style = scene.boss.attacks.dodgeBall;
+    const style = scene.boss.attacks.dodgeBall;
+    if (!style) throw new Error("Missing volley configuration");
+    this.style = style;
     const count = Math.max(this.style.offsets.length, this.style.lowOffsets.length);
     this.shots = Array.from({ length: count }, () => ({
       ball: scene.add.image(0, 0, this.style.texture),
+      vx: 0, vy: 0, pending: false, returning: false, hand: { x: 0, y: 0 },
+      offset: 0, distance: 0, release: 0,
       flight: new BouncingShot(scene.boss, radius),
     }));
     this.reset();
@@ -93,7 +131,7 @@ export class BouncingVolley {
     for (const shot of this.shots) shot.ball.setVisible(false);
   }
 
-  start(now, playerX, side) {
+  start(now: number, playerX: number, side: number) {
     const { boss } = this.scene;
     const hp = boss.health.hp;
     const offsets = hp <= this.style.lowHp ? this.style.lowOffsets : this.style.offsets;
@@ -112,16 +150,16 @@ export class BouncingVolley {
       shot.distance = 0;
       shot.pending = true;
     }
-    this.release(this.shots[0]);
+    this.releaseShot(this.shots[0]);
   }
 
-  release(shot) {
+  releaseShot(shot: VolleyShot) {
     shot.pending = false;
     shot.hand = this.scene.boss.shotOrigin(this.side);
     shot.ball.setPosition(shot.hand.x, shot.hand.y).setVisible(true);
   }
 
-  advance(now, dt) {
+  advance(now: number, dt: number) {
     const player = this.scene.body.center;
     let nearest = null, distance = Infinity, live = false;
     for (let i = 0; i < this.count; i++) {
@@ -131,7 +169,7 @@ export class BouncingVolley {
           live = true;
           continue;
         }
-        this.release(shot);
+        this.releaseShot(shot);
       }
       const ball = shot.ball;
       if (!ball.visible) continue;

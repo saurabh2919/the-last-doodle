@@ -1,7 +1,8 @@
-import { FLOOR } from "../arena.js";
+import type Phaser from "phaser";
+import { FLOOR } from "../shared/constants/arena.ts";
 
 // Draw once per warning. The attack animates the whole group with setAlpha.
-export function drawEdgeArrows(g, direction, color, outline) {
+export function drawEdgeArrows(g: Phaser.GameObjects.Graphics, direction: number, color: number, outline: number) {
   const y = FLOOR - 25;
   const edge = direction > 0 ? 0 : 960;
   for (let i = 0; i < 3; i++) {

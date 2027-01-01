@@ -1,18 +1,21 @@
+import type { GameScene } from "./shared/interfaces/scene.ts";
+import type { Level } from "./shared/interfaces/level.ts";
+import { element } from "./ui/element.ts";
 import { levels } from "./levels.ts";
-import { setupGameDialog } from "./game-dialog.js";
+import { setupGameDialog } from "./game-dialog.ts";
 
 // DOM controls stay usable while Phaser has suspended scene input and physics.
-export function setupPauseMenu(scene, level) {
+export function setupPauseMenu(scene: GameScene, level: Level) {
   const menu = setupGameDialog("#pause-menu");
-  const pause = document.querySelector("#pause");
+  const pause = element("#pause");
   const other = level === levels.parry ? levels.course : levels.parry;
-  const change = menu.querySelector("#switch-mode");
+  const change = element<HTMLAnchorElement>("#switch-mode", menu);
   change.href = other.href;
   change.textContent = scene.boss ? "Practice Arena" : other.name;
-  menu.querySelector("#current-mode").textContent = level.name;
+  element("#current-mode", menu).textContent = level.name;
 
   function open() {
-    if (menu.open || scene.result?.open || (scene.boss && (!scene.health.hp || !scene.boss.health.hp))) return;
+    if (menu.open || scene.result?.open || (scene.boss && (!scene.health?.hp || !scene.boss.health.hp))) return;
     scene.drawing?.cancel();
     scene.sys.pause();
     menu.showModal();
@@ -28,8 +31,8 @@ export function setupPauseMenu(scene, level) {
   }
 
   if (scene.boss && document.fullscreenEnabled) {
-    const page = document.querySelector("main");
-    function toggleFullscreen(event) {
+    const page = element("main");
+    function toggleFullscreen(event: KeyboardEvent) {
       if (event.code !== "KeyF" || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       const change = document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen();
       change.catch(error => {
@@ -41,10 +44,10 @@ export function setupPauseMenu(scene, level) {
   }
 
   if (scene.boss) {
-    document.querySelector("#arena-pause").onclick = open;
+    element("#arena-pause").onclick = open;
   }
   pause.onclick = open;
-  function onKey(event) {
+  function onKey(event: KeyboardEvent) {
     if (event.key !== "Escape" || scene.result?.open) return;
     // Prevent the same Esc from immediately dismissing a newly opened dialog.
     event.preventDefault();
@@ -58,5 +61,5 @@ export function setupPauseMenu(scene, level) {
     event.preventDefault();
     resume();
   };
-  menu.querySelector("#resume").onclick = resume;
+  element("#resume", menu).onclick = resume;
 }

@@ -1,23 +1,28 @@
-import { WIDTH } from "./arena.js";
-import { agedPaper, wornEdges } from "./paper.js";
-import { PRACTICE_GOAL } from "./parry.ts";
+import type Phaser from "phaser";
+import type { Platform } from "./shared/interfaces/level.ts";
+import { WIDTH } from "./shared/constants/arena.ts";
+import { agedPaper, wornEdges } from "./paper.ts";
+import { PRACTICE_GOAL } from "./shared/constants/parry.ts";
+
+interface PageOptions { layout: Platform[]; arena: boolean; drill: boolean; height: number }
 
 const ink = "#212839",
   paper = "#fff9e7";
-export function paint(scene, key, w, h, draw) {
+export function paint(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const texture = scene.textures.createCanvas(key, w, h);
+  if (!texture) throw new Error("Cannot create texture " + key);
   const c = texture.context;
   c.lineCap = c.lineJoin = "round";
   c.strokeStyle = c.fillStyle = ink;
   draw(c);
   texture.refresh();
 }
-function line(c, d, width = 2, color = ink) {
+function line(c: CanvasRenderingContext2D, d: string, width = 2, color = ink) {
   c.lineWidth = width;
   c.strokeStyle = color;
   c.stroke(new Path2D(d));
 }
-function page(c, { layout, arena, drill }) {
+function page(c: CanvasRenderingContext2D, { layout, arena, drill }: PageOptions) {
   if (arena) {
     agedPaper(c);
     classroom(c, layout[0]);
@@ -60,7 +65,7 @@ function page(c, { layout, arena, drill }) {
 }
 
 // Cache these construction marks and the ruler with the rest of the notebook.
-function classroom(c, [x, y, w]) {
+function classroom(c: CanvasRenderingContext2D, [x, y, w]: Platform) {
   c.save();
   c.globalAlpha = 0.17;
   // Folded paper plane and a faint flight path in the upper margin.
@@ -107,7 +112,7 @@ function classroom(c, [x, y, w]) {
   for (let i = 0; i < w; i += 8) {
     const major = i % 80 === 0;
     line(c, `M${x+i} ${y}v${major ? 16 : i % 40 ? 6 : 10}`, 1.4);
-    if (major) c.fillText(i / 80, x+i+4, y+20);
+    if (major) c.fillText(String(i / 80), x+i+4, y+20);
   }
 }
 
@@ -118,7 +123,7 @@ const LEAN = 0.19;
 
 export const REDRAW_FRAMES = 16;
 
-export function scribble(c, i, pose, looseEnd = true) {
+export function scribble(c: CanvasRenderingContext2D, i: number, pose: string, looseEnd = true) {
   const amount = pose === "redraw" ? (i + 1) / REDRAW_FRAMES : 1;
   c.translate(56, 79);
   const running = pose === "run";
@@ -188,7 +193,7 @@ export function scribble(c, i, pose, looseEnd = true) {
     c.fill();
   }
 }
-export function prepareArt(scene, options) {
+export function prepareArt(scene: Phaser.Scene, options: PageOptions) {
   paint(scene, "page", WIDTH, options.height, (c) => page(c, options));
   if (options.drill || options.arena) {
     for (let i = 0; i < REDRAW_FRAMES; i++)

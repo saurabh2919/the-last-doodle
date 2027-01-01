@@ -15,19 +15,19 @@ Before a long tuning or polish pass, record the current milestone, where work pa
 ## Keep changes easy to learn from
 
 - The creator knows JavaScript and is learning game development. Explain a change through its entry point, the state it changes and how to try it. Mention the relevant file and function.
-- Use the existing JavaScript and TypeScript ES modules, Phaser 3 Arcade Physics, Canvas and Vite. Prefer small named functions and classes with clear responsibilities. Match nearby formatting, use descriptive names and comment on the reason for tricky math or timing.
+- Use the existing TypeScript ES modules, Phaser 3 Arcade Physics, Canvas and Vite. Prefer small named functions and classes with clear responsibilities. Match nearby formatting, use descriptive names and comment on the reason for tricky math or timing.
 - Keep the change scoped. Preserve unrelated edits. Avoid adding packages, engines, global state or a custom framework for features Phaser already supports. Edit source files and leave generated files in dist/ alone. Keep the lockfile in sync with dependency changes.
 - Keep working changes local unless the user requests a commit, push or deployment.
 
-- Migrate incrementally. Use strict, erasable TypeScript for new typed modules. Include file extensions and use import type for type-only dependencies. Run `npm run typecheck` while editing. The production build includes this check.
+- Use strict, erasable TypeScript for playable code under src/. Put reusable contracts in shared/interfaces, enum-style values in shared/enums and shared values in shared/constants. Keep feature-specific settings with their feature. Include file extensions and use import type for type-only dependencies. Run `npm run typecheck` while editing. The production build includes this check.
 
 ## Choose the owner of a change
 
-- The Phaser scene in src/main.js wires systems together, reads controls and coordinates resets. Keep movement and pose selection in src/player/movement.js, level details in src/levels.ts and page controls in src/ui/play-page.js. Keep detailed attack logic out of the scene.
+- The Phaser scene in src/main.ts wires systems together, reads controls and coordinates resets. Keep movement and pose selection in src/player/movement.ts, level details in src/levels.ts and page controls in src/ui/play-page.ts. Keep detailed attack logic out of the scene.
 - Keep reusable movement and contact calculations in src/attacks/. They may use the boss interface, never a specific boss import or an assumption about its maximum HP.
 - Register boss constructors in src/bosses/registry.ts. Keep encounter art, attack order, hints and phase tuning in src/bosses/. The boss owns its pose, launch point, damage response and contact shape. A new look for an existing attack belongs here.
-- Use src/parry.ts for parry timing and contact rules, src/combat/combat.js for practice shots and hit outcomes, and src/combat/attack-scheduler.js for boss turns. Use src/hit.js for reactions and protection, src/health.js for player hearts and death, and src/drawing.js for ink spending and stroke collisions. Avoid applying damage or rewards twice.
-- Share reusable art through src/art.js or sketch.js. Keep scripted experiments in studies.js separate from playable code. Only Scribble has the moving graphite knot.
+- Use src/parry.ts for parry timing and contact rules, src/combat/combat.ts for practice shots and hit outcomes, and src/combat/attack-scheduler.ts for boss turns. Use src/hit.ts for reactions and protection, src/health.ts for player hearts and death, and src/drawing.ts for ink spending and stroke collisions. Avoid applying damage or rewards twice.
+- Share reusable art through src/art.ts or src/sketch.ts. Keep scripted experiments in studies.js separate from playable code. The build generates study-art.js from src/sketch.ts for offline use. Only Scribble has the moving graphite knot.
 
 ## Keep gameplay consistent
 

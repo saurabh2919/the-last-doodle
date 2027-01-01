@@ -1,8 +1,10 @@
-import "../../sketch.js";
-import { HUD_HEIGHT, WIDTH as PAGE_WIDTH, HEIGHT as PAGE_HEIGHT } from "../arena.js";
+import type { Point } from "../shared/interfaces/geometry.ts";
+import type { BossScene } from "../shared/interfaces/boss.ts";
+import { createSketch } from "../sketch.ts";
+import { HUD_HEIGHT, WIDTH as PAGE_WIDTH, HEIGHT as PAGE_HEIGHT } from "../shared/constants/arena.ts";
 import { classroom, prepareClassroomAttacks } from "./classroom.ts";
-import { BossHealth } from "./health.js";
-import { paint } from "../art.js";
+import { BossHealth } from "./health.ts";
+import { paint } from "../art.ts";
 
 // The study's local origin sits near the monocle, below the hat.
 const SCALE = 0.4;
@@ -11,7 +13,29 @@ const SCATTER_MS = 850;
 const WIDTH = 192, HEIGHT = 124, ORIGIN_X = 110, ORIGIN_Y = 80;
 
 export class Professor {
-  constructor(scene) {
+  scatterTime = 0;
+  time = 0;
+  recoil = 0;
+  direction = 0;
+  vertical = 0;
+  defeatComplete = false;
+  pixels!: Uint8ClampedArray;
+
+  readonly scene;
+  readonly attacks;
+  readonly defeatTaunt;
+  readonly victoryLine;
+  readonly health;
+  readonly fragments;
+  readonly signal;
+  readonly sprite;
+  readonly eyes;
+  readonly pupils;
+  readonly entryMask;
+  readonly parts;
+  readonly bounds;
+
+  constructor(scene: BossScene) {
     this.scene = scene;
     this.attacks = classroom;
     prepareClassroomAttacks(scene);
@@ -22,7 +46,7 @@ export class Professor {
       paint(scene, hurt ? "professorHit" : "professor", WIDTH, HEIGHT, c => {
         c.translate(ORIGIN_X, ORIGIN_Y);
         c.scale(SCALE, SCALE);
-        globalThis.createSketch(c).professor(hurt ? 1 : 0);
+        createSketch(c).professor(hurt ? 1 : 0);
         // Read once. Transparent space around the hat and ruler is not a hit.
         if (!hurt) this.pixels = c.getImageData(0, 0, WIDTH, HEIGHT).data;
       });
@@ -32,7 +56,7 @@ export class Professor {
       paint(scene, "cast" + i, WIDTH, HEIGHT, c => {
         c.translate(ORIGIN_X, ORIGIN_Y);
         c.scale(SCALE, SCALE);
-        globalThis.createSketch(c).professor(0, i / 4);
+        createSketch(c).professor(0, i / 4);
       });
     }
     this.fragments = this.cutFragments();
@@ -44,7 +68,7 @@ export class Professor {
         .setStrokeStyle(1.4, 0x212839)
         .setRotation(-side * 0.3575));
     this.pupils = this.eyes.map(() => scene.add.circle(0, 0, 2.8, 0x151a27));
-    const clip = scene.make.graphics({ add: false });
+    const clip = scene.make.graphics({}, false);
     clip.fillRect(0, HUD_HEIGHT, PAGE_WIDTH, PAGE_HEIGHT - HUD_HEIGHT);
     this.entryMask = clip.createGeometryMask();
     this.fragments.forEach(piece => piece.image.setMask(this.entryMask));
@@ -69,7 +93,7 @@ export class Professor {
   // Cut the cached hurt pose into triangles meeting at the monocle.
   cutFragments() {
     const scene = this.scene;
-    const source = scene.textures.get("professorHit").getSourceImage();
+    const source = scene.textures.get("professorHit").getSourceImage() as HTMLCanvasElement;
     const rim = [[0, 0], [72, 0], [135, 0], [WIDTH, 0], [WIDTH, 74],
       [WIDTH, HEIGHT], [121, HEIGHT], [46, HEIGHT], [0, HEIGHT], [0, 72]];
     return rim.map(([x, y], i) => {
@@ -92,7 +116,7 @@ export class Professor {
     });
   }
 
-  scatter(dt) {
+  scatter(dt: number) {
     const { x, y } = this.sprite;
     if (!this.scatterTime) {
       this.sprite.setVisible(false);
@@ -109,7 +133,7 @@ export class Professor {
     }
   }
 
-  enter(progress, target) {
+  enter(progress: number, target: Point) {
     // Slide in behind the HUD, settle, then look down at Scribble.
     this.health.hud.setAlpha(Math.min(1, progress * 2));
     if (progress === 0) this.parts.forEach(part => part.setMask(this.entryMask));
@@ -120,11 +144,11 @@ export class Professor {
     this.lookAt(610, y, target, Math.max(0, (progress - 0.72) / 0.28));
   }
 
-  shotOrigin(side) {
+  shotOrigin(side: number) {
     return { x: this.sprite.x + side * 68, y: this.sprite.y + 2 };
   }
 
-  windUp(progress, side, color, dodgeOnly = false) {
+  windUp(progress: number, side = 0, color = 0, dodgeOnly = false) {
     const frame = Math.min(4, Math.ceil(progress * 6));
     const key = frame ? "cast" + frame : "professor";
     if (this.sprite.texture.key !== key)
@@ -148,7 +172,7 @@ export class Professor {
     }
   }
 
-  setHurt(hurt) {
+  setHurt(hurt: boolean) {
     this.sprite.setTexture(hurt ? "professorHit" : "professor")
       .setOrigin(ORIGIN_X / WIDTH, ORIGIN_Y / HEIGHT);
     this.eyes.forEach(eye => eye.setVisible(!hurt));
@@ -156,7 +180,7 @@ export class Professor {
   }
 
   // Nearest inked pixel inside the ball, in world coordinates.
-  contact(ball, radius) {
+  contact(ball: Point, radius: number) {
     const left = this.sprite.x - ORIGIN_X, top = this.sprite.y - ORIGIN_Y;
     const cx = ball.x - left, cy = ball.y - top;
     const minX = Math.max(0, Math.floor(cx - radius));
@@ -177,7 +201,7 @@ export class Professor {
     return point;
   }
 
-  takeHit(point, vx, vy) {
+  takeHit(point: Point, vx: number, vy: number) {
     if (this.recoil > 0 || !this.health.damage()) return false;
     this.recoil = RECOIL_MS;
     this.direction = vx;
@@ -187,7 +211,7 @@ export class Professor {
     return true;
   }
 
-  update(dt, target) {
+  update(dt: number, target: Point) {
     if (!this.health.hp && !this.recoil) return this.scatter(dt);
     if (this.recoil > 0) {
       this.recoil = Math.max(0, this.recoil - dt);
@@ -207,7 +231,7 @@ export class Professor {
     this.lookAt(x, y, target);
   }
 
-  lookAt(x, y, target, focus = 1) {
+  lookAt(x: number, y: number, target: Point, focus = 1) {
     const t = this.time;
     const gaze = Math.atan2(target.y - y, target.x - x);
     const blink = Math.min(1, Math.abs(t % 3.6 - 3.4) * 14);

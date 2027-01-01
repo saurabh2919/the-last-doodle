@@ -1,7 +1,7 @@
-import { WIDTH, HEIGHT, HUD_HEIGHT, FLOOR } from "./arena.js";
+import { WIDTH, HEIGHT, HUD_HEIGHT, FLOOR } from "./shared/constants/arena.ts";
 
 // Local seed keeps the paper identical on reload without changing combat rolls.
-export function agedPaper(c, { cover = false } = {}) {
+export function agedPaper(c: CanvasRenderingContext2D, { cover = false } = {}) {
   let seed = 71;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -52,7 +52,7 @@ export function agedPaper(c, { cover = false } = {}) {
 }
 
 // Ragged side edges with a few shallow notches and exposed pale fibres.
-export function wornEdges(c, bottom = FLOOR) {
+export function wornEdges(c: CanvasRenderingContext2D, bottom = FLOOR) {
   for (const side of [1, -1]) {
     c.save();
     if (side < 0) {

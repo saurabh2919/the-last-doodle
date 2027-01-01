@@ -1,22 +1,23 @@
+import { element } from "./ui/element.ts";
 import { setupLevelLinks } from "./levels.ts";
-import { agedPaper, wornEdges } from "./paper.js";
-import { scribble, REDRAW_FRAMES } from "./art.js";
+import { agedPaper, wornEdges } from "./paper.ts";
+import { scribble, REDRAW_FRAMES } from "./art.ts";
 import { readSettings, saveSettings } from "./settings.ts";
 
 setupLevelLinks();
-const paper = document.querySelector("#page").getContext("2d");
+const paper = element<HTMLCanvasElement>("#page").getContext("2d")!;
 paper.scale(2, 2);
 agedPaper(paper, { cover: true });
 wornEdges(paper, 600);
 
 // The pencil supplies the loose strand here, so omit the usual trailing lines.
-const hero = document.querySelector("#hero").getContext("2d");
-const pencil = document.querySelector("#pencil");
-const strand = document.querySelector("#strand");
+const hero = element<HTMLCanvasElement>("#hero").getContext("2d")!;
+const pencil = element<SVGElement>("#pencil");
+const strand = element<SVGElement>("#strand");
 hero.scale(6, 6);
 hero.lineCap = hero.lineJoin = "round";
 hero.fillStyle = hero.strokeStyle = "#212839";
-function drawHero(frame, pose) {
+function drawHero(frame: number, pose: string) {
   hero.clearRect(0, 0, 112, 84);
   hero.save();
   scribble(hero, frame, pose, false);
@@ -24,14 +25,14 @@ function drawHero(frame, pose) {
 }
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-let idleTimer;
-let drawingFrame;
+let idleTimer: number;
+let drawingFrame: number;
 function animateCover() {
   cancelAnimationFrame(drawingFrame);
   clearInterval(idleTimer);
   const start = performance.now();
   let previous = -1;
-  function draw(now) {
+  function draw(now: number) {
     const progress = motion.matches ? 1 : Math.min(1, (now - start) / 1050);
     if (progress < 1) {
       const frame = Math.floor(progress * REDRAW_FRAMES);
@@ -43,12 +44,12 @@ function animateCover() {
       const x = 188 + radius * Math.cos(angle);
       const y = 340 + radius * Math.sin(angle) - 13 * progress;
       pencil.setAttribute("transform", `translate(${x} ${y})`);
-      strand.style.opacity = Math.max(0, (progress - .95) * 20);
+      strand.style.opacity = String(Math.max(0, (progress - .95) * 20));
       drawingFrame = requestAnimationFrame(draw);
       return;
     }
     pencil.setAttribute("transform", "translate(267 248)");
-    strand.style.opacity = 1;
+    strand.style.opacity = "1";
     let frame = 0;
     function idle() {
       drawHero(frame, "idle");
@@ -62,29 +63,31 @@ function animateCover() {
 motion.onchange = animateCover;
 animateCover();
 
-let panel = document.querySelector("#home");
-function showPanel(id) {
+let panel = element("#home");
+function showPanel(id: string) {
   const previous = panel.id;
   panel.hidden = true;
-  panel = document.getElementById(id);
+  panel = element("#" + id);
   panel.hidden = false;
-  const focus = id === "home" ? panel.querySelector('[data-open="' + previous + '"]')
-    : panel.querySelector("a, input");
-  focus.focus();
+  const focus = id === "home" ? panel.querySelector<HTMLElement>('[data-open="' + previous + '"]')
+    : panel.querySelector<HTMLElement>("a, input");
+  focus?.focus();
 }
-for (const button of document.querySelectorAll("[data-open]")) {
-  button.onclick = () => showPanel(button.dataset.open);
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-open]")) {
+  button.onclick = () => showPanel(button.dataset.open!);
 }
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && panel.id !== "home") showPanel("home");
 });
 
 const settings = readSettings();
-for (const input of document.querySelectorAll("#settings input")) {
-  input.checked = settings[input.id];
+for (const input of document.querySelectorAll<HTMLInputElement>("#settings input")) {
+  const key = input.id;
+  if (key !== "fps" && key !== "hints") continue;
+  input.checked = settings[key];
   input.onchange = () => {
-    settings[input.id] = input.checked;
-    document.querySelector("#settings small").textContent =
+    settings[key] = input.checked;
+    element("#settings small").textContent =
       saveSettings(settings) ? "" : "Couldn’t save settings.";
   };
 }

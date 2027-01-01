@@ -1,5 +1,5 @@
 // Shared with the standalone art studies, which also run directly from file://.
-globalThis.createSketch = function (c) {
+export function createSketch(c: CanvasRenderingContext2D) {
   const ink = "#212839",
     paper = "#fff9e7",
     white = "#fffef4",
@@ -8,14 +8,14 @@ globalThis.createSketch = function (c) {
     teal = "#68bcb0",
     pink = "#ff679a";
   const pi = Math.PI;
-  function local(x, y, angle, draw) {
+  function local(x: number, y: number, angle: number, draw: () => void) {
     c.save();
     c.translate(x, y);
     c.rotate(angle);
     draw();
     c.restore();
   }
-  function shape(path, fill, width = 4, color = ink) {
+  function shape(path: string | Path2D, fill: string | null, width = 4, color = ink) {
     const p = typeof path === "string" ? new Path2D(path) : path;
     if (fill) {
       c.fillStyle = fill;
@@ -27,22 +27,22 @@ globalThis.createSketch = function (c) {
       c.stroke(p);
     }
   }
-  function oval(x, y, w, h, fill, width = 4) {
+  function oval(x: number, y: number, w: number, h: number, fill: string | null, width = 4) {
     const p = new Path2D();
     p.ellipse(x, y, w, h, 0, 0, 2 * pi);
     shape(p, fill, width);
   }
-  function line(path, width = 4, color = ink) {
+  function line(path: string, width = 4, color = ink) {
     shape(path, null, width, color);
   }
   // A single faint pencil edge ties the flat boss shapes together.
-  function sketch(d, fill = ink, w = 4) {
+  function sketch(d: string, fill = ink, w = 4) {
     const p = new Path2D(d);
     shape(p, fill, w);
     local(-2, 2, 0.022, () => shape(p, null, 1.6, "#21283988"));
   }
 
-  function professor(hit = 0, cast = 0, drawEyes) {
+  function professor(hit = 0, cast = 0, drawEyes?: () => void) {
     line("M-78 30 Q-179 116 -170 3 M81 20 Q177 119 172 1", 7);
     local(-170, 3, -0.64 + cast * 0.7, () => {
       sketch("M-12 -145 H12 V38 H-12Z", gold);
@@ -80,4 +80,4 @@ globalThis.createSketch = function (c) {
   }
 
   return { ink, paper, white, gold, red, teal, pink, local, shape, oval, line, sketch, professor };
-};
+}

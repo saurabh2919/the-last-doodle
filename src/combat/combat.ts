@@ -1,10 +1,23 @@
-import { AimedShot } from "../attacks/aimed.js";
-import { GroundSweep } from "../attacks/sweep.js";
-import { LaneRain } from "../attacks/rain.js";
-import { BouncingShot, BouncingVolley } from "../attacks/bounce.js";
+import type { GameScene } from "../shared/interfaces/scene.ts";
+import type { AttackScene, Shape, Wave } from "../shared/interfaces/attacks.ts";
+import type { Point } from "../shared/interfaces/geometry.ts";
+import { ParryResult } from "../shared/enums/parry-result.ts";
+import { AimedShot } from "../attacks/aimed.ts";
+import { GroundSweep } from "../attacks/sweep.ts";
+import { LaneRain } from "../attacks/rain.ts";
+import { BouncingShot, BouncingVolley } from "../attacks/bounce.ts";
 
-import { AttackScheduler } from "./attack-scheduler.js";
-import { Parry, ACTIVE_MS, RADIUS, PRACTICE_GOAL } from "../parry.ts";
+import { AttackScheduler } from "./attack-scheduler.ts";
+import { Parry } from "../parry.ts";
+import { ACTIVE_MS, RADIUS, PRACTICE_GOAL } from "../shared/constants/parry.ts";
+
+function isDuel(scene: GameScene): scene is GameScene & AttackScene {
+  return !!scene.boss;
+}
+
+function isShape(wave?: Wave | null): wave is Shape {
+  return !!wave && "kind" in wave;
+}
 
 const BALL = 18;
 const impacts = {
@@ -14,18 +27,44 @@ const impacts = {
 };
 
 export class Combat {
-  constructor(scene, drill) {
+  score = 0;
+  ink = 0;
+  turn = 0;
+  shots = 0;
+  nextDrillShot = 0;
+  flashUntil = 0;
+  vx = 0;
+  vy = 0;
+  striped = false;
+  returning = false;
+  flash: keyof typeof impacts = ParryResult.Parry;
+  readonly attack?: BouncingShot;
+  readonly rain?: LaneRain;
+  readonly sweep?: GroundSweep;
+  readonly aimed?: AimedShot;
+  readonly scheduler?: AttackScheduler;
+
+  readonly scene;
+  readonly drill;
+  readonly parry;
+  readonly ring;
+  readonly trail;
+  readonly ball;
+  readonly feedback;
+
+  constructor(scene: GameScene, drill: boolean) {
     this.scene = scene;
     this.drill = drill;
     this.parry = new Parry();
     this.ring = scene.add.graphics();
     this.trail = scene.add.graphics();
-    if (scene.boss) {
+    if (isDuel(scene)) {
       this.attack = new BouncingShot(scene.boss, BALL);
       this.rain = new LaneRain(scene, BALL);
       this.sweep = new GroundSweep(scene);
-      this.aimed = scene.boss.attacks.aimed ? new AimedShot(scene) : null;
-      const waves = { rain: this.rain, sweep: this.sweep, aimed: this.aimed };
+      this.aimed = scene.boss.attacks.aimed ? new AimedShot(scene) : undefined;
+      const waves: Record<string, Wave> = { rain: this.rain, sweep: this.sweep };
+      if (this.aimed) waves.aimed = this.aimed;
       if (scene.boss.attacks.dodgeBall)
         waves.dodgeBall = new BouncingVolley(scene, BALL);
       for (const [name, Shape] of Object.entries(scene.boss.attacks.shapes ?? {}))
@@ -55,7 +94,7 @@ export class Combat {
     this.flashUntil = 0;
   }
 
-  launch(x, y) {
+  launch(x: number, y: number) {
     const sources = [[918, 436], [91, 436], [480, 108]];
     let sx, sy, length;
     do {
@@ -71,7 +110,7 @@ export class Combat {
     this.feedback.setText(this.striped ? "Block or dodge!" : "");
   }
 
-  impact(result, x, y, now, projectile) {
+  impact(result: keyof typeof impacts, x: number, y: number, now: number, projectile: Point) {
     // Project the incoming direction onto the ring, even on a late frame.
     const angle = Math.atan2(projectile.y - y, projectile.x - x);
     this.scene.impactDust(impacts[result].particles,
@@ -80,14 +119,15 @@ export class Combat {
     this.flashUntil = now + 170;
   }
 
-  drawRing(now, x, y) {
-    const active = this.parry.started !== null;
+  drawRing(now: number, x: number, y: number) {
+    const started = this.parry.started;
+    const active = started !== null;
     const flashing = !active && now < this.flashUntil;
     if (!active && !flashing) return;
 
     const color = flashing ? impacts[this.flash].color : 0x212839;
     const remaining = (this.flashUntil - now) / 170;
-    if (flashing && this.flash === "broken") {
+    if (flashing && this.flash === ParryResult.Broken) {
       // A red circle opens into separated arcs as it fades.
       const gap = (1 - remaining) * 0.36;
       this.ring.lineStyle(4, color, remaining);
@@ -99,12 +139,12 @@ export class Combat {
       }
       return;
     }
-    const alpha = flashing ? remaining : Math.min(1, (ACTIVE_MS - (now - this.parry.started)) / 45);
+    const alpha = started === null ? remaining : Math.min(1, (ACTIVE_MS - (now - started)) / 45);
     this.ring.lineStyle(4, color, alpha).strokeCircle(x, y, RADIUS);
     this.ring.lineStyle(1.5, color, alpha).strokeEllipse(x + 1, y - 1, 115, 106);
   }
 
-  update(now, dt, pressed) {
+  update(now: number, dt: number, pressed: boolean) {
     const { body, dust, counter, hint } = this.scene;
     const { x, y } = body.center;
     const ball = this.ball;
@@ -117,7 +157,7 @@ export class Combat {
     const { scheduler } = this;
     const { boss, previewHit } = this.scene;
     const reach = p.prepare(now, pressed);
-    let hazard = boss && boss.health.hp && !previewHit && (!ball.visible || scheduler.wave)
+    let hazard = scheduler && boss && boss.health.hp && !previewHit && (!ball.visible || scheduler.wave)
       ? scheduler.advance(now, dt, body.center, reach) : null;
 
     if (ball.visible) {
@@ -132,7 +172,7 @@ export class Combat {
       }
       if (finished) {
         ball.setVisible(false);
-        if (boss) {
+        if (scheduler) {
           scheduler.clearWave();
           hazard = null;
           scheduler.schedule(now, this.returning ? "returned" : "dodge");
@@ -155,54 +195,56 @@ export class Combat {
 
     // A distant lead must not mask the star. A stripe touching the ring
     // still breaks a parry, including on the frame the star arrives.
-    if (hazard && ball.visible && Math.hypot(hazard.x - x, hazard.y - y) > reach + (scheduler.wave.radius ?? 0))
+    if (hazard && ball.visible && Math.hypot(hazard.x - x, hazard.y - y) > reach + (scheduler?.wave?.radius ?? 0))
       hazard = null;
     const sweeping = hazard && this.sweep?.active;
     const projectile = hazard || ball;
-    const shape = scheduler?.wave?.kind ? scheduler.wave : null;
-    const blue = scheduler?.wave instanceof BouncingVolley;
+    const shape = isShape(scheduler?.wave) ? scheduler.wave : null;
+    const volley = scheduler?.wave instanceof BouncingVolley ? scheduler.wave : null;
+    const incoming = volley ?? (this.aimed?.active ? this.aimed : null);
     const unparryable = shape ? hazard === shape.edge : !!hazard || this.striped;
     const distance = (hazard || (ball.visible && !this.returning)) && !this.scene.hit.protected(now)
       ? Math.hypot(projectile.x - x, projectile.y - y) : Infinity;
-    const result = p.resolve(now, distance, unparryable, hazard ? scheduler.wave.radius ?? 0 : BALL);
-    if (impacts[result]) this.impact(result, x, y, now, projectile);
-    if (result === "hit" || result === "broken") {
+    const result = p.resolve(now, distance, unparryable, hazard ? scheduler?.wave?.radius ?? 0 : BALL);
+    if (result && result !== ParryResult.Hit) this.impact(result, x, y, now, projectile);
+    if (result === ParryResult.Hit || result === ParryResult.Broken) {
       if (scheduler?.followUp || (scheduler?.wave && ball.visible)) {
         // A paired attack costs at most one heart.
         this.scene.hit.begin(now, sweeping ? this.sweep.direction : hazard ? 0 : this.vx,
           sweeping ? 0 : hazard ? 1 : this.vy);
-        scheduler.interrupt(now, this.scene.health.hp > 0);
+        scheduler.interrupt(now, !!this.scene.health?.hp);
         ball.setVisible(false);
         this.trail.clear();
         this.feedback.setText(hazard ? "Dodge first!" : "Missed!");
-      } else if (shape) {
+      } else if (shape && hazard && scheduler) {
         const length = distance || 1;
         this.scene.hit.begin(now, (x - hazard.x) / length, (y - hazard.y) / length);
         scheduler.clearWave();
         scheduler.schedule(now, "hurt");
         this.feedback.setText(unparryable ? "Avoid the stripes!" : "Parry pink!");
-      } else if (blue || this.aimed?.active) {
-        this.scene.hit.begin(now, scheduler.wave.vx, scheduler.wave.vy);
+      } else if (scheduler && incoming) {
+        this.scene.hit.begin(now, incoming.vx, incoming.vy);
         scheduler.clearWave();
         scheduler.schedule(now, "hurt");
-        this.feedback.setText(blue ? "Dodge the X!" : "Block or dodge!");
+        this.feedback.setText(volley ? "Dodge the X!" : "Block or dodge!");
       } else if (sweeping) {
         // Keep sliding past Scribble, dealing at most one hit per sweep.
         this.sweep.hit = true;
         this.scene.hit.begin(now, this.sweep.direction, 0);
         this.feedback.setText(this.sweep.style.hitMessage);
-        if (!this.scene.health.hp) this.sweep.reset();
+        if (!this.scene.health?.hp) this.sweep.reset();
       } else {
-        projectile.setVisible(false);
-        if (!hazard && boss) scheduler.schedule(now, "hurt");
+        if (!hazard) ball.setVisible(false);
+        else if ("setVisible" in hazard && typeof hazard.setVisible === "function") hazard.setVisible(false);
+        if (!hazard && scheduler) scheduler.schedule(now, "hurt");
         else if (!hazard) this.nextDrillShot = now + 1100;
         this.scene.hit.begin(now, hazard ? 0 : this.vx, hazard ? 1 : this.vy);
         this.feedback.setText(unparryable ? "Dodge stripes!" : now < p.readyAt ? "Too early!" : "Missed!");
-        if (hazard && !this.scene.health.hp) this.rain.reset();
+        if (hazard && !this.scene.health?.hp) this.rain?.reset();
       }
-      if (result === "hit") dust.explode(10, x, y);
+      if (result === ParryResult.Hit) dust.explode(10, x, y);
     } else if (result) {
-      if (shape) {
+      if (shape && scheduler && boss && hazard) {
         // Reuse the normal homing return. Damage still requires contact with the boss.
         ball.setTexture(boss.attacks.bounce.texture).setPosition(hazard.x, hazard.y).setVisible(true);
         shape.breakApart();
@@ -214,8 +256,8 @@ export class Combat {
       }
       this.returning = true;
       this.score++;
-      this.ink = Math.min(100, this.ink + (result === "perfect" ? 50 : 34));
-      this.feedback.setText(result === "perfect" ? "Perfect!" : "Parried!");
+      this.ink = Math.min(100, this.ink + (result === ParryResult.Perfect ? 50 : 34));
+      this.feedback.setText(result === ParryResult.Perfect ? "Perfect!" : "Parried!");
     }
 
     this.drawRing(now, x, y);
@@ -229,7 +271,7 @@ export class Combat {
     if (!cue) this.feedback.setColor("#212839");
     if (!this.drill) return;
     counter.setText(this.score + " / " + PRACTICE_GOAL + " PARRIES    INK " + this.ink + "%");
-    hint.setText(this.scene.drawing.message || (this.score >= PRACTICE_GOAL ? "Page complete!   Press R to try again."
+    hint.setText(this.scene.drawing?.message || (this.score >= PRACTICE_GOAL ? "Page complete!   Press R to try again."
       : this.striped && ball.visible ? "Drag a shield across the striped shot’s path or dodge!"
       : now < p.readyAt ? "Recovering…"
       : p.started !== null ? "Parry active"

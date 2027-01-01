@@ -1,17 +1,21 @@
-import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./arena.js";
+import type { Controls, GameScene } from "./shared/interfaces/scene.ts";
+import type { Boss } from "./shared/interfaces/boss.ts";
+import { createPlatform } from "./player/platform.ts";
+import { ParryResult } from "./shared/enums/parry-result.ts";
+import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./shared/constants/arena.ts";
 import { levels, selectLevel } from "./levels.ts";
 import Phaser from "phaser";
-import { movePlayer } from "./player/movement.js";
-import { prepareArt } from "./art.js";
+import { movePlayer } from "./player/movement.ts";
+import { prepareArt } from "./art.ts";
 
-import { setupPauseMenu } from "./pause-menu.js";
-import { setupPlayPage, setupResult, showResult } from "./ui/play-page.js";
-import { DuelIntro } from "./intro.js";
+import { setupPauseMenu } from "./pause-menu.ts";
+import { setupPlayPage, setupResult, showResult } from "./ui/play-page.ts";
+import { DuelIntro } from "./intro.ts";
 import { bosses } from "./bosses/registry.ts";
-import { Drawing } from "./drawing.js";
-import { Health, SPAWN_X, SPAWN_Y } from "./health.js";
-import { HitReaction } from "./hit.js";
-import { Combat } from "./combat/combat.js";
+import { Drawing } from "./drawing.ts";
+import { Health, SPAWN_X, SPAWN_Y } from "./health.ts";
+import { HitReaction } from "./hit.ts";
+import { Combat } from "./combat/combat.ts";
 
 const params = new URLSearchParams(location.search);
 const level = selectLevel(params);
@@ -21,9 +25,42 @@ const course = level === levels.course;
 const { layout } = level;
 const UPWARD = 270;
 const pressed = Phaser.Input.Keyboard.JustDown;
-class GamePage extends Phaser.Scene {
+class GamePage extends Phaser.Scene implements GameScene {
+  // Phaser creates the scene before calling create() to attach the game objects.
+  player!: Phaser.GameObjects.Zone;
+  body!: Phaser.Physics.Arcade.Body;
+  sprite!: Phaser.GameObjects.Image;
+  stars!: Phaser.GameObjects.Image[];
+  dust!: Phaser.GameObjects.Particles.ParticleEmitter;
+  counter!: Phaser.GameObjects.Text;
+  hint!: Phaser.GameObjects.Text;
+  fpsLabel!: HTMLElement;
+  keys!: Controls;
+  combat!: Combat;
+  hit!: HitReaction;
+  health?: Health;
+  boss?: Boss;
+  intro?: DuelIntro;
+  drawing?: Drawing;
+  result?: HTMLDialogElement;
+  previewHit?: Phaser.Input.Keyboard.Key;
+
+  pausedMs = 0;
+  dustDirection = UPWARD;
+  facing = 1;
+  lastX = 0;
+  runDistance = 0;
+  dashEnd = 0;
+  readyAt = 0;
+  landEnd = 0;
+  jumpUntil = 0;
+  lastGround = -Infinity;
+  grounded = false;
+
   create() {
     this.pausedMs = 0;
+    const keyboard = this.input.keyboard;
+    if (!keyboard) throw new Error("Gameplay requires Phaser keyboard input");
     const restart = () => this.resetRun();
     this.fpsLabel = setupPlayPage(level, restart);
     prepareArt(this, { layout, height: level.height, arena, drill });
@@ -32,14 +69,8 @@ class GamePage extends Phaser.Scene {
       this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, level.height - HUD_HEIGHT);
     }
     this.add.image(0, 0, "page").setOrigin(0).setDepth(-2);
-    if (arena) this.boss = new bosses[level.boss](this);
-    const platforms = layout.map(([x, y, w]) => {
-      const block = this.add.zone(x + w / 2, y + 6, w, 12);
-      this.physics.add.existing(block, true);
-      block.body.checkCollision.down = false;
-      block.body.checkCollision.left = block.body.checkCollision.right = false;
-      return block;
-    });
+    if (level.boss) this.boss = new bosses[level.boss](this);
+    const platforms = layout.map(([x, y, w]) => createPlatform(this, x, y, w));
     this.stars = layout
       .slice(1)
       .map(([x, y, w]) => this.add.image(x + w / 2, y - 49, "star"));
@@ -66,13 +97,13 @@ class GamePage extends Phaser.Scene {
     });
     this.player = this.add.zone(120, 432, 52, 70);
     this.physics.add.existing(this.player);
-    this.body = this.player.body;
+    this.body = this.player.body as Phaser.Physics.Arcade.Body;
     this.body.setCollideWorldBounds(true);
     this.physics.add.collider(this.player, platforms);
     this.sprite = this.add.image(0, 0, "idle0").setOrigin(0.5, 81 / 84);
     this.hit = new HitReaction(this);
     if (import.meta.env.DEV && arena && params.get("preview") === "damage") {
-      this.previewHit = this.input.keyboard.addKey("H");
+      this.previewHit = keyboard.addKey("H");
     }
     this.combat = new Combat(this, drill);
     if (!course) {
@@ -84,13 +115,13 @@ class GamePage extends Phaser.Scene {
     }
     if (arena && !this.previewHit) this.intro = new DuelIntro(this);
     setupPauseMenu(this, level);
-    this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E");
+    this.keys = keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E") as Controls;
     this.resetRun();
     this.events.once(Phaser.Scenes.Events.RENDER, () => {
       document.body.classList.remove("loading");
     });
   }
-  impactDust(count, x, y, angle) {
+  impactDust(count: number, x: number, y: number, angle: number) {
     // Phaser samples the angle at emission. Restore normal foot dust afterwards.
     this.dustDirection = Phaser.Math.RadToDeg(angle);
     this.dust.explode(count, x, y);
@@ -128,7 +159,7 @@ class GamePage extends Phaser.Scene {
   get playTime() {
     return this.time.now - this.pausedMs;
   }
-  update(_time, dt) {
+  update(_time: number, dt: number) {
     const now = this.playTime;
     const k = this.keys,
       b = this.body;
@@ -157,7 +188,7 @@ class GamePage extends Phaser.Scene {
       pressed(k.SHIFT);
       pressed(k.E);
       this.health.animate(now);
-      if (this.result && this.health.readyForRetry(now)) showResult(this.result, this.boss, false);
+      if (this.result && this.boss && this.health.readyForRetry(now)) showResult(this.result, this.boss, false);
       return;
     }
     const stunned = movePlayer(this, now, dt, dir, ground, entering);
@@ -165,24 +196,24 @@ class GamePage extends Phaser.Scene {
     if (
       this.previewHit &&
       pressed(this.previewHit) &&
-      this.boss.health.hp &&
+      this.boss?.health.hp &&
       !this.boss.recoil &&
       !this.combat.ball.visible
     ) {
       this.combat.ball.setPosition(b.center.x, b.center.y).setVisible(true);
-      this.combat.flash = "parry";
+      this.combat.flash = ParryResult.Parry;
       this.combat.returning = true;
     }
     this.boss?.update(dt, b.center);
     if (won) {
-      if (this.boss.defeatComplete) showResult(this.result, this.boss, true);
+      if (this.result && this.boss?.defeatComplete) showResult(this.result, this.boss, true);
       return;
     }
     this.drawing?.update(now);
     this.combat.update(now, dt, pressed(k.E) && !stunned);
     this.hit.animate(now);
     if (course) this.updateStars(now, b);
-    if (arena) {
+    if (this.boss && this.drawing) {
       this.counter.setText(`INK ${this.combat.ink}%`);
       if (!this.boss.health.hp) {
         // Let Scribble land while the final hit plays out.
@@ -201,7 +232,7 @@ class GamePage extends Phaser.Scene {
       this.nextSample = now + 500;
     }
   }
-  updateStars(now, b) {
+  updateStars(now: number, b: Phaser.Physics.Arcade.Body) {
     this.stars.forEach((star, i) => {
       star.y = layout[i + 1][1] - 49 + 5 * Math.sin(now * 0.004 + i);
       if (

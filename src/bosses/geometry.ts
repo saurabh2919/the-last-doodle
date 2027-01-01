@@ -1,10 +1,14 @@
-import { FLOOR } from "../arena.js";
+import type Phaser from "phaser";
+import type { Point } from "../shared/interfaces/geometry.ts";
+import type { ClassroomPhase } from "./classroom.ts";
+import type { AttackScene } from "../shared/interfaces/attacks.ts";
+import { FLOOR } from "../shared/constants/arena.ts";
 
 // The polygon uses the same endpoints for the drawing and the hit test.
 const INK = 0x212839, GOLD = 0xffca42, PINK = 0xed5891;
 const point = () => ({ x: 0, y: 0 });
 
-function stripe(g, a, b) {
+function stripe(g: Phaser.GameObjects.Graphics, a: Point, b: Point) {
   const dx = b.x - a.x, dy = b.y - a.y;
   const length = Math.hypot(dx, dy);
   const ux = dx / length, uy = dy / length;
@@ -17,7 +21,7 @@ function stripe(g, a, b) {
   }
 }
 
-function target(g, p) {
+function target(g: Phaser.GameObjects.Graphics, p: Point) {
   g.fillStyle(PINK).fillCircle(p.x, p.y, 17);
   g.lineStyle(3, INK).strokeCircle(p.x, p.y, 17);
   g.lineStyle(2, 0xfff9e7).strokeCircle(p.x, p.y, 10);
@@ -25,7 +29,7 @@ function target(g, p) {
 }
 
 // Prefer a reachable pink point, even where the striped segment joins it.
-export function shapeContact(center, points, targets, reach, edge) {
+export function shapeContact(center: Point, points: Point[], targets: Point[], reach: number, edge: Point) {
   let nearest, distance = Infinity;
   for (const tip of targets) {
     const d = Math.hypot(center.x - tip.x, center.y - tip.y);
@@ -34,7 +38,7 @@ export function shapeContact(center, points, targets, reach, edge) {
       distance = d;
     }
   }
-  if (distance <= reach + 17) return nearest;
+  if (distance <= reach + 17) return nearest ?? null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -51,7 +55,21 @@ export function shapeContact(center, points, targets, reach, edge) {
 }
 
 export class ShrinkingPolygon {
-  constructor(scene) {
+  phase!: ClassroomPhase;
+  elapsed = 0;
+  centerX = 0;
+  release = 0;
+  radius = 0;
+  active = false;
+
+  readonly scene;
+  readonly kind;
+  readonly g;
+  readonly points;
+  readonly targets;
+  readonly edge;
+
+  constructor(scene: AttackScene) {
     this.scene = scene;
     this.kind = "polygon";
     this.g = scene.add.graphics();
@@ -66,9 +84,9 @@ export class ShrinkingPolygon {
     this.g.clear();
   }
 
-  start(now, playerX) {
+  start(now: number, playerX: number) {
     const { boss } = this.scene;
-    this.phase = boss.attacks.phase(boss.health.hp);
+    this.phase = boss.attacks.phase(boss.health.hp) as ClassroomPhase;
     this.active = true;
     this.elapsed = 0;
     this.centerX = Math.max(130, Math.min(830, playerX));
@@ -78,7 +96,7 @@ export class ShrinkingPolygon {
     this.g.setAlpha(0.35);
   }
 
-  advance(now, dt, reach) {
+  advance(now: number, dt: number, reach: number) {
     if (now < this.release) {
       this.g.setAlpha(0.4 + 0.15 * Math.cos((this.release - now) / 65));
       return null;
@@ -106,7 +124,7 @@ export class ShrinkingPolygon {
     this.reset();
   }
 
-  draw(ms) {
+  draw(ms: number) {
     const t = ms / this.phase.shrinkTime;
     if (t >= 1) return false;
     // Leave a real gap above the floor for the opening dash, then bring

@@ -1,4 +1,17 @@
-import { HUD_HEIGHT, FLOOR } from "./arena.js";
+import { createPlatform } from "./player/platform.ts";
+import type Phaser from "phaser";
+import type { Point } from "./shared/interfaces/geometry.ts";
+import type { GameScene } from "./shared/interfaces/scene.ts";
+import { HUD_HEIGHT, FLOOR } from "./shared/constants/arena.ts";
+
+type Bounds = Pick<Phaser.Geom.Rectangle, "left" | "right" | "top" | "bottom">;
+interface Segment extends Point { dx: number; dy: number }
+interface Stroke extends Segment {
+  art: Phaser.GameObjects.Graphics;
+  expires: number;
+  zone?: Phaser.GameObjects.Zone;
+  collider?: Phaser.Physics.Arcade.Collider;
+}
 
 const LIFETIME = 3000,
   FADE = 650,
@@ -7,7 +20,7 @@ const SNAP = Math.tan((10 * Math.PI) / 180);
 const MIN_LENGTH = 8;
 
 // Measure along the stroke in pixels. Cut out the interval inside each character.
-function clearSpans(x, y, ux, uy, length, body, from = 0) {
+function clearSpans(x: number, y: number, ux: number, uy: number, length: number, body: Bounds, from = 0) {
   let enter = from,
     exit = length;
   const whole = [[from, length]];
@@ -32,12 +45,12 @@ function clearSpans(x, y, ux, uy, length, body, from = 0) {
     : whole;
 }
 
-function plan(start, pointer, scene) {
+function plan(start: Point, pointer: Point, scene: GameScene, drawing: Drawing) {
   const ink = scene.combat.ink;
   const { x, y } = start;
   const dx = pointer.x - x;
   let dy =
-    Math.max(scene.drawing.top, Math.min(scene.drawing.bottom, pointer.y)) - y;
+    Math.max(drawing.top, Math.min(drawing.bottom, pointer.y)) - y;
   if (Math.abs(dy) <= Math.abs(dx) * SNAP) dy = 0;
   const length = Math.hypot(dx, dy);
   const parts = [];
@@ -46,9 +59,10 @@ function plan(start, pointer, scene) {
     const ux = dx / length,
       uy = dy / length;
     let spans = clearSpans(x, y, ux, uy, length, scene.body);
-    if (scene.boss) {
+    const boss = scene.boss;
+    if (boss) {
       spans = spans.flatMap(([a, b]) =>
-        clearSpans(x, y, ux, uy, b, scene.boss.bounds, a),
+        clearSpans(x, y, ux, uy, b, boss.bounds, a),
       );
     }
     for (const [a, b] of spans) {
@@ -70,7 +84,7 @@ function plan(start, pointer, scene) {
   };
 }
 
-function stroke(g, { x, y, dx, dy }) {
+function stroke(g: Phaser.GameObjects.Graphics, { x, y, dx, dy }: Segment) {
   const length = Math.hypot(dx, dy);
   g.lineStyle(4, 0x212839).lineBetween(x, y, x + dx, y + dy);
   // The extra pencil marks are cosmetic. Collision always uses the straight centre.
@@ -96,27 +110,36 @@ function stroke(g, { x, y, dx, dy }) {
 }
 
 export class Drawing {
-  constructor(scene, emptyHint = "Parry a pink star to earn ink.") {
+  readonly emptyHint;
+  readonly scene;
+  readonly top;
+  readonly bottom;
+  lines: Stroke[];
+  start: (Point & { id: number }) | null = null;
+  message = "";
+  readonly preview;
+
+  constructor(scene: GameScene, emptyHint = "Parry a pink star to earn ink.") {
     this.emptyHint = emptyHint;
     this.scene = scene;
     this.top = scene.boss ? HUD_HEIGHT + 8 : 96;
     this.bottom = scene.boss ? FLOOR - 8 : 464;
     this.lines = [];
     this.preview = scene.add.graphics().setAlpha(0.48);
-    scene.input.on("pointerdown", (p) => {
+    scene.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
       if (scene.intro?.active || scene.boss?.health.hp === 0) return;
       if (
         p.button === 0 &&
         p.y >= this.top &&
         p.y <= this.bottom &&
-        scene.health.hp
+        scene.health?.hp
       )
         this.start = { x: p.x, y: p.y, id: p.id };
     });
-    scene.input.on("pointerup", (p) => {
+    scene.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       if (this.start?.id !== p.id || p.button !== 0) return;
-      if (scene.health.hp) {
-        const { parts, cost } = plan(this.start, p, scene);
+      if (scene.health?.hp) {
+        const { parts, cost } = plan(this.start, p, scene, this);
         for (const part of parts) this.add(part);
         scene.combat.ink -= cost;
       }
@@ -136,22 +159,19 @@ export class Drawing {
     this.preview.clear();
   }
 
-  add(part) {
+  add(part: Segment) {
     const s = this.scene;
     const { x, y, dx, dy } = part;
     const art = s.add.graphics().setDepth(-1);
     stroke(art, part);
-    const line = { ...part, art, expires: s.playTime + LIFETIME };
+    const line: Stroke = { ...part, art, expires: s.playTime + LIFETIME };
     if (dy === 0) {
-      const zone = s.add.zone(x + dx / 2, y + 6, Math.abs(dx), 12);
-      s.physics.add.existing(zone, true);
-      const sides = zone.body.checkCollision;
-      sides.left = sides.right = sides.down = false;
+      const zone = createPlatform(s, x, y, dx);
       line.zone = zone;
       line.collider = s.physics.add.collider(
         s.player,
         zone,
-        null,
+        undefined,
         () =>
           s.body.velocity.y >= 0 && s.body.prev.y + s.body.height <= y + 0.5,
       );
@@ -159,7 +179,7 @@ export class Drawing {
     this.lines.push(line);
   }
 
-  update(now) {
+  update(now: number) {
     this.lines = this.lines.filter((line) => {
       if (now >= line.expires) {
         line.collider?.destroy();
@@ -176,7 +196,7 @@ export class Drawing {
     const { parts, cost, horizontal } = plan(
       this.start,
       s.input.activePointer,
-      s,
+      s, this,
     );
     this.preview.clear();
     for (const part of parts) stroke(this.preview, part);
@@ -196,7 +216,7 @@ export class Drawing {
     this.update(Infinity);
   }
 
-  blocks(ball, radius) {
+  blocks(ball: Point, radius: number) {
     for (const { x, y, dx, dy } of this.lines) {
       const t = ((ball.x - x) * dx + (ball.y - y) * dy) / (dx * dx + dy * dy);
       const fraction = Math.max(0, Math.min(1, t));

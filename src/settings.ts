@@ -1,9 +1,6 @@
-const key = "last-doodle.display";
+import type { DisplaySettings } from "./shared/interfaces/settings.ts";
 
-export interface DisplaySettings {
-  fps: boolean;
-  hints: boolean;
-}
+const key = "last-doodle.display";
 
 export function readSettings(): DisplaySettings {
   try {

@@ -1,6 +1,7 @@
+import { element } from "./ui/element.ts";
 // Keep Enter available on the default action without drawing a ring on open.
-export function setupGameDialog(selector, onKey) {
-  const dialog = document.querySelector(selector);
+export function setupGameDialog(selector: string, onKey?: (event: KeyboardEvent) => void) {
+  const dialog = element<HTMLDialogElement>(selector);
   function usePointer() {
     dialog.classList.remove("keyboard-nav");
   }

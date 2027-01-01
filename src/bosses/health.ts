@@ -1,6 +1,13 @@
+import type Phaser from "phaser";
 // Each filled section represents one returned projectile.
 export class BossHealth {
-  constructor(scene, name, max) {
+  hp = 0;
+
+  readonly max;
+  readonly hud;
+  readonly segments;
+
+  constructor(scene: Phaser.Scene, name: string, max: number) {
     this.max = max;
     this.hud = scene.add.container();
     this.hud.add(scene.add.text(542, 24, name, {

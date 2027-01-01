@@ -1,12 +1,26 @@
-import { FLOOR } from "../arena.js";
+import type { AttackScene } from "../shared/interfaces/attacks.ts";
+import { FLOOR } from "../shared/constants/arena.ts";
 
 export class GroundSweep {
-  constructor(scene) {
+  speed = 0;
+  release = 0;
+  warning = 0;
+  direction = 0;
+  active = false;
+  hit = false;
+
+  readonly scene;
+  readonly style;
+  readonly sprite;
+  readonly arrows;
+  readonly contact;
+
+  constructor(scene: AttackScene) {
     this.scene = scene;
     this.style = scene.boss.attacks.sweep;
     this.sprite = scene.add.image(0, FLOOR, this.style.texture).setOrigin(0.5, 1);
     this.arrows = scene.add.graphics().setDepth(-1.5);
-    this.contact = {};
+    this.contact = { x: 0, y: 0 };
     this.reset();
   }
 
@@ -16,7 +30,7 @@ export class GroundSweep {
     this.arrows.clear();
   }
 
-  start(now, x) {
+  start(now: number, x: number) {
     this.active = true;
     this.hit = false;
     this.direction = x < 480 ? -1 : 1;
@@ -31,7 +45,7 @@ export class GroundSweep {
     this.style.drawWarning(g, this.direction);
   }
 
-  advance(now, dt) {
+  advance(now: number, dt: number) {
     const { boss, body } = this.scene;
     if (now < this.release) {
       const progress = 1 - (this.release - now) / this.warning;

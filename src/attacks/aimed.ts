@@ -1,9 +1,26 @@
-import { FLOOR, HUD_HEIGHT } from "../arena.js";
+import type Phaser from "phaser";
+import type { AttackScene } from "../shared/interfaces/attacks.ts";
+import { FLOOR, HUD_HEIGHT } from "../shared/constants/arena.ts";
 
 export class AimedShot {
-  constructor(scene) {
+  speed = 0;
+  release = 0;
+  vx = 0;
+  vy = 0;
+  active = false;
+
+  readonly scene;
+  readonly style;
+  readonly radius;
+  readonly shots;
+  readonly guide;
+  readonly contact;
+
+  constructor(scene: AttackScene) {
     this.scene = scene;
-    this.style = scene.boss.attacks.aimed;
+    const style = scene.boss.attacks.aimed;
+    if (!style) throw new Error("Missing aimed shot configuration");
+    this.style = style;
     this.radius = this.style.radius;
     this.shots = (this.style.offsets ?? [0]).map(offset => {
       const sprite = scene.add.image(0, 0, this.style.texture);
@@ -11,7 +28,7 @@ export class AimedShot {
       return { sprite, offset, release: 0 };
     });
     this.guide = scene.add.graphics().setDepth(-1.5);
-    this.contact = {};
+    this.contact = { x: 0, y: 0 };
     this.reset();
   }
 
@@ -21,10 +38,12 @@ export class AimedShot {
     this.guide.clear();
   }
 
-  start(now, playerX) {
+  start(now: number, playerX: number) {
     const { boss, body } = this.scene;
     const phase = boss.attacks.phase(boss.health.hp);
     this.active = true;
+    if (phase.aimedSpeed === undefined || phase.aimedWarning === undefined)
+      throw new Error("Missing aimed shot speed or warning");
     this.speed = phase.aimedSpeed;
     this.release = now + phase.aimedWarning;
     const { x, y } = boss.shotOrigin(playerX < boss.sprite.x ? -1 : 1);
@@ -48,7 +67,7 @@ export class AimedShot {
     g.lineStyle(2, this.style.color, 0.85).strokeCircle(playerX, body.center.y, 16);
   }
 
-  advance(now, dt) {
+  advance(now: number, dt: number) {
     const { x, y } = this.scene.body.center;
     let nearest = Infinity, live = false;
     if (now >= this.release && this.guide.visible) this.guide.setVisible(false);
@@ -78,13 +97,13 @@ export class AimedShot {
     return nearest < Infinity ? this.contact : null;
   }
 
-  move(shot, travel) {
+  move(shot: Phaser.GameObjects.Image, travel: number) {
     while (travel > 0) {
       const step = Math.min(this.radius, travel);
       shot.x += this.vx * step;
       shot.y += this.vy * step;
       travel -= step;
-      if (this.scene.drawing.blocks(shot, this.radius)) {
+      if (this.scene.drawing?.blocks(shot, this.radius)) {
         shot.setVisible(false);
         return;
       }

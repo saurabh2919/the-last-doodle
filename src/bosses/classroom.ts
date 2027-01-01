@@ -1,22 +1,16 @@
+import type { AttackPhase, Wave } from "../shared/interfaces/attacks.ts";
+import type { Patterns, PatternRules } from "../shared/interfaces/patterns.ts";
 import type Phaser from "phaser";
-import { createPatternPicker, type Patterns, type PatternRules } from "../attacks/patterns.ts";
-import { ShrinkingPolygon } from "./geometry.js";
-import { paint } from "../art.js";
-import { drawEdgeArrows } from "../attacks/arrows.js";
+import { createPatternPicker } from "../attacks/patterns.ts";
+import { ShrinkingPolygon } from "./geometry.ts";
+import { paint } from "../art.ts";
+import { drawEdgeArrows } from "../attacks/arrows.ts";
 
 export type ClassroomHP = 1 | 2 | 3 | 4 | 5;
 type Move = "bounce" | "polygon" | "rain" | "aimed" | "dodgeBall" | "sweep";
 
-interface ClassroomPhase {
-  aimInward?: boolean;
-  gapDistance: number;
-  ballWarning?: number;
+export interface ClassroomPhase extends AttackPhase {
   polygonWarning: number;
-  rainWarning: number;
-  acceleration: number;
-  bounceSpeed: number;
-  sweepSpeed: number;
-  sweepWarning: number;
   aimedWarning: number;
   aimedSpacing: number;
   aimedSpeed: number;
@@ -137,14 +131,20 @@ const WEIGHTS: Record<ClassroomHP, Record<Move, number>> = {
   1: { bounce: 0.25, polygon: 0.75, rain: 21, aimed: 21, dodgeBall: 27, sweep: 30 },
 };
 
-const patterns: Patterns<Move, ClassroomHP> = {
-  weights: hp => WEIGHTS[hp],
-  rules: hp => RULES[hp],
+// Health is a number at the scene boundary. Only living phases have attack data.
+function phaseIndex(hp: number): ClassroomHP {
+  if (hp === 1 || hp === 2 || hp === 3 || hp === 4 || hp === 5) return hp;
+  throw new RangeError("No classroom phase for " + hp + " HP");
+}
+
+const patterns: Patterns<Move> = {
+  weights: hp => WEIGHTS[phaseIndex(hp)],
+  rules: hp => RULES[phaseIndex(hp)],
   counters: ["bounce", "polygon"],
 };
 
 export const classroom = {
-  phase: (hp: ClassroomHP) => PHASES[hp],
+  phase: (hp: number) => PHASES[phaseIndex(hp)],
   maxHP: 5,
   createAttackPicker: (random?: () => number) => createPatternPicker(patterns, random),
   shapes: { polygon: ShrinkingPolygon },
@@ -168,7 +168,7 @@ export const classroom = {
   rain: {
     texture: "rainTriangle", guide: 0x99501c, marker: 0xffca42,
     // A runner can still be a full lane away when the final star fires.
-    followUpTarget: (wave: { safeX: number }) => ({ x: wave.safeX }),
+    followUpTarget: (wave: Wave) => wave.safeX === undefined ? undefined : { x: wave.safeX },
   },
   sweep: {
     texture: "sweepRuler",

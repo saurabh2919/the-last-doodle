@@ -1,12 +1,8 @@
-export const PRACTICE_GOAL = 10;
+import { ACTIVE_MS, RADIUS } from "./shared/constants/parry.ts";
+import { ParryResult } from "./shared/enums/parry-result.ts";
 
-// Times are milliseconds. Cooldown starts when the attempt resolves.
-export const RADIUS = 55;
-export const ACTIVE_MS = 200;
 const PERFECT = 80, MISS_LOCK = 600, HIT_LOCK = 150;
 const BODY = 29;
-
-export type ParryResult = "perfect" | "parry" | "broken" | "hit";
 
 export class Parry {
   started: number | null = null;
@@ -35,11 +31,11 @@ export class Parry {
       this.started = null;
       if (unparryable) {
         this.readyAt = now + MISS_LOCK;
-        return "broken";
+        return ParryResult.Broken;
       }
       this.readyAt = now + (perfect ? 0 : HIT_LOCK);
-      return perfect ? "perfect" : "parry";
+      return perfect ? ParryResult.Perfect : ParryResult.Parry;
     }
-    if (distance <= BODY + radius) return "hit";
+    if (distance <= BODY + radius) return ParryResult.Hit;
   }
 }

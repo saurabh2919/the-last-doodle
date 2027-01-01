@@ -1,10 +1,11 @@
-import { FLOOR, RAIN_Y } from "../arena.js";
+import type { AttackScene, AttackPhase } from "../shared/interfaces/attacks.ts";
+import { FLOOR, RAIN_Y } from "../shared/constants/arena.ts";
 
 const LANE = 80;
 const START_SPEED = 155;
 
 // Aim beyond a single dash, then snap the opening to a pair of whole lanes.
-function gapCenter(x, { gapDistance, aimInward }) {
+function gapCenter(x: number, { gapDistance, aimInward }: AttackPhase) {
   const left = Math.round((x - gapDistance) / LANE) * LANE;
   const right = Math.round((x + gapDistance) / LANE) * LANE;
   if (left < LANE) return right;
@@ -14,7 +15,19 @@ function gapCenter(x, { gapDistance, aimInward }) {
 }
 
 export class LaneRain {
-  constructor(scene, radius) {
+  speed = 0;
+  release = 0;
+  acceleration = 0;
+  safeX = 0;
+  active = false;
+
+  readonly scene;
+  readonly radius;
+  readonly style;
+  readonly guides;
+  readonly drops;
+
+  constructor(scene: AttackScene, radius: number) {
     this.scene = scene;
     this.radius = radius;
     this.style = scene.boss.attacks.rain;
@@ -30,7 +43,7 @@ export class LaneRain {
     for (const drop of this.drops) drop.setVisible(false);
   }
 
-  start(now, playerX) {
+  start(now: number, playerX: number) {
     this.active = true;
     const { boss } = this.scene;
     const phase = boss.attacks.phase(boss.health.hp);
@@ -51,7 +64,7 @@ export class LaneRain {
     });
   }
 
-  advance(now, dt) {
+  advance(now: number, dt: number) {
     if (now < this.release) {
       const pulse = 0.6 + 0.3 * Math.cos((this.release - now) / 70);
       for (const drop of this.drops) drop.setAlpha(pulse);
@@ -70,7 +83,7 @@ export class LaneRain {
       const end = Math.min(drop.y + travel, FLOOR - this.radius);
       while (drop.y < end) {
         drop.y = Math.min(end, drop.y + this.radius / 2);
-        if (drawing.blocks(drop, this.radius)) {
+        if (drawing?.blocks(drop, this.radius)) {
           drop.setVisible(false);
           break;
         }

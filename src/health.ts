@@ -1,4 +1,5 @@
-import { REDRAW_FRAMES } from "./art.js";
+import type { GameScene } from "./shared/interfaces/scene.ts";
+import { REDRAW_FRAMES } from "./art.ts";
 
 const MAX_HP = 3;
 const UNWIND = 170,
@@ -9,7 +10,14 @@ export const SPAWN_X = 480,
   SPAWN_Y = 437;
 
 export class Health {
-  constructor(scene) {
+  hp = 0;
+  diedAt = 0;
+
+  readonly scene;
+  readonly hearts;
+  readonly smudge;
+
+  constructor(scene: GameScene) {
     this.scene = scene;
     this.hearts = Array.from({ length: MAX_HP }, (_, i) =>
       scene.add.image((scene.boss ? 34 : 350) + i * 36, scene.boss ? 24 : 42, "heart").setAngle(i * 6 - 6),
@@ -24,19 +32,19 @@ export class Health {
     this.scene.sprite.setVisible(true);
   }
 
-  damage(now) {
+  damage(now: number) {
     if (!this.hp) return;
     this.hp--;
     this.hearts[this.hp].setTexture("erased");
     if (this.hp === 0) {
       this.diedAt = now;
-      this.scene.drawing.reset();
+      this.scene.drawing?.reset();
       this.scene.body.stop().setAllowGravity(false);
     }
   }
 
   // Play the same cached pencil strokes backwards for death and forwards for respawn.
-  animate(now) {
+  animate(now: number) {
     const s = this.scene;
     const age = now - this.diedAt;
     s.combat.trail.clear();
@@ -85,7 +93,7 @@ export class Health {
   }
 
   // At the point practice would start redrawing, the duel waits for a choice.
-  readyForRetry(now) {
+  readyForRetry(now: number) {
     return this.hp === 0 && now - this.diedAt >= REDRAW;
   }
 }

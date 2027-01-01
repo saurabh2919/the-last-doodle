@@ -7,7 +7,10 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "prepare": "node build-studies.mjs",
+    "predev": "node build-studies.mjs",
+    "prebuild": "node build-studies.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

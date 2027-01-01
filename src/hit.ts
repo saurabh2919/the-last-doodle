@@ -1,3 +1,4 @@
+import type { GameScene } from "./shared/interfaces/scene.ts";
 // All reaction timers start together at contact, in milliseconds.
 const FREEZE = 50,
   WINCE = 150,
@@ -5,7 +6,16 @@ const FREEZE = 50,
   PROTECTION = 750;
 
 export class HitReaction {
-  constructor(scene) {
+  start = 0;
+  landed = 0;
+  push = 0;
+  frozen = false;
+  slam = false;
+  fromAbove = false;
+
+  readonly scene;
+
+  constructor(scene: GameScene) {
     this.scene = scene;
     this.reset();
   }
@@ -17,15 +27,15 @@ export class HitReaction {
     this.scene.sprite.setAlpha(1).setRotation(0);
   }
 
-  protected(now) {
+  protected(now: number) {
     return now - this.start < PROTECTION;
   }
-  stunned(now) {
+  stunned(now: number) {
     return now - this.start < STUN;
   }
 
   // vx and vy are the shot's unit direction. Positive y points down.
-  begin(now, vx, vy) {
+  begin(now: number, vx: number, vy: number) {
     if (this.protected(now) || this.scene.health?.hp === 0) return;
     const s = this.scene;
     this.start = now;
@@ -48,14 +58,14 @@ export class HitReaction {
     s.physics.pause();
   }
 
-  land(now) {
+  land(now: number) {
     this.slam = false;
     this.landed = now;
     const { dust, body } = this.scene;
     dust.explode(18, body.center.x, body.bottom);
   }
 
-  tick(now, grounded) {
+  tick(now: number, grounded: boolean) {
     if (this.frozen && now - this.start >= FREEZE) {
       this.scene.physics.resume();
       this.frozen = false;
@@ -64,7 +74,7 @@ export class HitReaction {
   }
 
   // Transform the artwork only. The collision body keeps its normal size.
-  animate(now) {
+  animate(now: number) {
     const { sprite, facing } = this.scene;
     const age = now - this.start;
     const landing = now - this.landed;
