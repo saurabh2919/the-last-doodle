@@ -95,6 +95,29 @@
     .duel header, .duel footer section {
       display: none;
     }
+    #arena-pause { display: none; }
+    .duel .playfield {
+      position: relative;
+    }
+    .duel #arena-pause {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      top: 1%;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 6%;
+      aspect-ratio: 1;
+      padding: 0;
+      background: #ffefc7;
+    }
+    #arena-pause::before {
+      content: "";
+      width: 40%;
+      height: 48%;
+      background: linear-gradient(90deg, currentColor 35%, transparent 35% 65%, currentColor 65%);
+    }
+    #arena-pause:hover { background: #ffca42; }
     .duel #game, .duel footer {
       width: min(calc(100vw - 20px), calc((100dvh - 36px) * 1.6));
       margin: auto;
@@ -114,6 +137,77 @@
     .duel main:fullscreen {
       align-content: center;
     }
+    dialog::backdrop {
+      background: #211e2a80;
+    }
+    dialog {
+      font-size: min(3.7vw, 5dvh, 18px);
+      width: 25em;
+      padding: 1.6em 0 1.8em;
+      text-align: center;
+      color: #212839;
+      background:
+        linear-gradient(90deg, transparent 8%, #dc64564d 8% 8.4%, transparent 8.4%),
+        repeating-linear-gradient(#fff7dc 0 1.46em, #c5d4d1 1.46em 1.5em);
+      border: 2px solid;
+      box-shadow: 5px 7px #212839;
+      transform: rotate(-1.5deg);
+      overflow: visible;
+    }
+    dialog::before {
+      content: "";
+      position: absolute;
+      inset: -0.8em 33% auto;
+      height: 1.65em;
+      background: #e8c780dc;
+      transform: rotate(5deg);
+    }
+    dialog h2 {
+      margin: 0 auto 0.85em;
+      width: 7.5em;
+      font-size: 1.35em;
+    }
+    dialog svg {
+      display: block;
+      width: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    dialog section {
+      justify-content: center;
+      gap: 1.8em;
+    }
+    dialog :is(button, a) {
+      display: grid;
+      place-items: center;
+      width: 36%;
+      font-size: 0.89em;
+      min-height: 2.7em;
+      padding: 0.35em;
+      border: 2px solid;
+      border-radius: 4px;
+      box-shadow: 2px 3px;
+      text-decoration: none;
+    }
+    dialog a {
+      background: #fff9e7;
+    }
+    #taunt {
+      font-size: 0.9em;
+      padding-inline: 1em;
+      text-wrap: balance;
+    }
+    dialog p {
+      margin: 0 0 1.2em;
+    }
+    dialog :is(button, a):focus { outline: none; }
+    dialog :is(button, a):hover,
+    dialog section:not(:has(:hover)) :focus-visible {
+      outline: 2px dashed #212839;
+      outline-offset: 5px;
+    }
   </style>
   <main>
     <header>
@@ -123,14 +217,57 @@
         ><a id="course" href="./play.html" hidden>Star course</a
         ><a id="mode" href="./play.html?drill=parry">Parry practice</a
         ><a id="arena" href="./play.html?arena=classroom">Boss arena</a
-        ><button id="reset">R · Restart</button>
+        ><button id="pause">Esc · Pause</button>
+        <button id="reset">R · Restart</button>
       </section>
     </header>
+    <div class="playfield">
     <div
       id="game"
       role="img"
       aria-label="Training page. Jump between notebook platforms to collect three stars."
     ></div>
+    <button id="arena-pause" aria-label="Pause" title="Pause (Esc)"></button>
+    </div>
+    <dialog id="defeat" aria-labelledby="result" aria-describedby="taunt">
+      <h2 id="result" aria-label="Erased!">
+        <svg viewBox="0 0 340 102" aria-hidden="true">
+          <path id="erased" stroke-width="8" d="M49 15 L17 17 L12 75 L45 72 M16 45 L40 43
+            M60 74 L65 16 C112 5 113 45 63 46 L98 74
+            M108 73 L133 14 L148 74 M118 52 L143 51
+            M199 20 C170 -2 144 36 178 43 C219 51 190 91 162 68
+            M251 15 L218 17 L213 74 L246 72 M217 44 L239 43
+            M262 74 L268 15 C318 9 311 76 262 74
+            M328 12 L320 51 M317 70 L316 74"/>
+          <use href="#erased" transform="translate(3 -2)" stroke-width="1.5"/>
+          <path d="M12 94 Q167 81 327 88 M43 97 L301 89" stroke="#c73f33" stroke-width="3"/>
+        </svg>
+      </h2>
+      <p id="taunt"></p>
+      <section>
+        <a href="./play.html?drill=parry">Practice Arena</a>
+        <button id="retry" autofocus>R · Retry</button>
+      </section>
+    </dialog>
+    <dialog id="pause-menu" aria-labelledby="paused" aria-describedby="current-mode">
+      <h2 id="paused" aria-label="Paused">
+        <svg viewBox="0 0 300 102" aria-hidden="true">
+          <path id="pause-letters" stroke-width="8" d="M12 74 L17 16 C63 4 60 50 15 47
+            M50 74 L76 15 L90 73 M60 52 L86 51
+            M108 15 C104 51 96 78 123 74 Q141 72 144 15
+            M194 20 C165 -2 139 36 173 43 C214 51 185 91 157 68
+            M246 15 L213 17 L208 74 L241 72 M212 44 L234 43
+            M257 74 L263 15 C313 9 306 76 257 74"/>
+          <use href="#pause-letters" transform="translate(3 -2)" stroke-width="1.5"/>
+          <path d="M10 94 Q155 81 290 88 M43 97 L265 89" stroke="#14715f" stroke-width="3"/>
+        </svg>
+      </h2>
+      <p id="current-mode"></p>
+      <section>
+        <a id="switch-mode"></a>
+        <button id="resume" autofocus>Esc · Resume</button>
+      </section>
+    </dialog>
     <footer>
       <section>
         <b><kbd>A</kbd> <kbd>D</kbd> Move</b><b><kbd>Space</kbd> Jump</b

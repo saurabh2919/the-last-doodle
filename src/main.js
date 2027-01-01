@@ -2,6 +2,7 @@ import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./arena.js";
 import Phaser from "phaser";
 import { prepareArt, ledges, RUN_DISTANCE, RUN_FRAMES } from "./art.js";
 
+import { setupPauseMenu } from "./pause-menu.js";
 import { DuelIntro } from "./intro.js";
 import { Professor } from "./bosses/professor.js";
 import { Drawing } from "./drawing.js";
@@ -19,23 +20,24 @@ const UPWARD = 270;
 const pressed = Phaser.Input.Keyboard.JustDown;
 class GamePage extends Phaser.Scene {
   create() {
+    this.pausedMs = 0;
     prepareArt(this, { layout, arena, drill });
     document.querySelector("#course").hidden = course;
     document.querySelector("#mode").hidden = drill;
     document.querySelector("#arena").hidden = arena;
     if (arena) {
+      this.defeat = document.querySelector("#defeat");
+      this.defeat.oncancel = event => event.preventDefault();
+      this.defeat.onkeydown = event => {
+        // Keep menu keystrokes out of Phaser's gameplay input queue.
+        event.stopPropagation();
+        if (event.code === "KeyR" && !event.repeat) this.resetRun();
+      };
+      this.defeat.querySelector("#retry").onclick = () => this.resetRun();
       this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT);
-      const page = document.querySelector("main");
-      if (document.fullscreenEnabled) {
-        this.input.keyboard.on("keydown-F", event => {
-          if (event.repeat) return;
-          const change = document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen();
-          change.catch(error => console.warn("Fullscreen unavailable", error));
-        });
-      }
       document.title = "The Last Doodle · Forgotten Classroom";
       document.querySelector("#game").setAttribute("aria-label",
-        "Parry pink stars with E. Dash clear of the blue X volley. Shields cannot stop it. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.");
+        "Press Escape to pause. Parry pink stars with E. Dash clear of the blue X volley. Shields cannot stop it. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.");
     } else if (drill) {
       document.querySelector("#game").setAttribute("aria-label", `Tap E just before contact to reflect ${PRACTICE_GOAL} pink stars. Drag to draw shields against stripes. Horizontal lines are platforms.`);
     }
@@ -89,6 +91,7 @@ class GamePage extends Phaser.Scene {
       document.querySelector("#draw").hidden = false;
     }
     if (arena && !this.previewHit) this.intro = new DuelIntro(this);
+    setupPauseMenu(this, drill);
     this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E");
     document.querySelector("#reset").onclick = () => this.resetRun();
     this.resetRun();
@@ -100,6 +103,7 @@ class GamePage extends Phaser.Scene {
     this.dustDirection = UPWARD;
   }
   resetRun() {
+    if (this.defeat?.open) this.defeat.close();
     if (this.intro) this.body.reset(WIDTH / 2, HEIGHT / 2);
     else this.body.reset(drill ? SPAWN_X : 120, arena ? FLOOR - this.body.halfHeight : SPAWN_Y);
     this.hint.setText("");
@@ -123,7 +127,11 @@ class GamePage extends Phaser.Scene {
       this.intro.reset();
     }
   }
-  update(now, dt) {
+  get playTime() {
+    return this.time.now - this.pausedMs;
+  }
+  update(_time, dt) {
+    const now = this.playTime;
     const k = this.keys,
       b = this.body;
     if (pressed(k.R)) this.resetRun();
@@ -146,7 +154,12 @@ class GamePage extends Phaser.Scene {
       pressed(k.SPACE);
       pressed(k.SHIFT);
       pressed(k.E);
+      if (this.defeat?.open) return;
       this.health.animate(now);
+      if (this.defeat && this.health.readyForRetry(now)) {
+        this.defeat.querySelector("#taunt").textContent = this.boss.defeatTaunt;
+        this.defeat.showModal();
+      }
       return;
     }
     if (ground) {

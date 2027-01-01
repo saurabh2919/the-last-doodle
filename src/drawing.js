@@ -113,7 +113,7 @@ export class Drawing {
     const { x, y, dx, dy } = part;
     const art = s.add.graphics().setDepth(-1);
     stroke(art, part);
-    const line = { ...part, art, expires: s.time.now + LIFETIME };
+    const line = { ...part, art, expires: s.playTime + LIFETIME };
     if (dy === 0) {
       const zone = s.add.zone(x + dx / 2, y + 6, Math.abs(dx), 12);
       s.physics.add.existing(zone, true);

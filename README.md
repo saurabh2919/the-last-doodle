@@ -17,7 +17,7 @@ Vite opens the star course. Use the links in the header to switch modes. If the 
 | --- | --- |
 | `/play.html` | Collect three stars using jumps and dashes. |
 | `/play.html?drill=parry` | Reflect 10 pink stars with three hearts. Block or dodge striped shots. Losing all hearts restarts practice automatically. |
-| `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Press R to retry after defeat. |
+| `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. After defeat, choose Retry or Practice Arena. |
 | `/index.html` | Watch the animated character and boss studies. |
 
 In the classroom, Scribble draws itself at screen center and drops to the floor. On landing, the Professor descends and his name and health bar fade in. Controls unlock on GO after the countdown. Press R to replay the entrance and start a fresh duel.
@@ -33,12 +33,15 @@ During development, open `/play.html?arena=classroom&preview=damage` and press H
 | Shift | Dash in the direction Scribble faces |
 | E | Parry just before impact |
 | Left-click and drag, then release | Draw a straight line in parry practice or the boss arena |
-| F | Toggle fullscreen in the classroom where supported. Esc also exits fullscreen. |
+| F | Toggle fullscreen in the classroom where supported. Browsers may use Esc to exit fullscreen. Click the pause icon to pause without leaving fullscreen. |
+| Esc | Pause or resume the star course, parry drill or duel |
 | R | Restart the current mode |
 
 ### Fight Professor Geometry
 
-The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Use R to retry and the browser Back button to return if you entered from practice.
+The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Choose Retry or press R to start over. Practice Arena opens the parry drill.
+
+Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run.
 
 Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of hazards between pink targets is 4, 5, 5, 6 and 6 from full health to 1 HP.
 
@@ -85,7 +88,8 @@ Open `/play.html` on the preview server. The root page shows the art studies. To
 | [src/parry.js](src/parry.js) | Practice goal, projectile patterns, timing and ink rewards |
 | [src/drawing.js](src/drawing.js) | Stroke preview, ink costs, shields and temporary platforms |
 | [src/hit.js](src/hit.js) | Knockback, hit freeze and temporary protection |
-| [src/health.js](src/health.js) | Hearts, death and automatic respawn |
+| [src/pause-menu.js](src/pause-menu.js) | Shared pause, resume and practice selection |
+| [src/health.js](src/health.js) | Hearts, death timing and practice respawn |
 | [src/bosses/professor.js](src/bosses/professor.js) | Professor Geometry’s hover, gaze and recoil |
 | [src/bosses/geometry.js](src/bosses/geometry.js) | Shrinking Polygon and pink target priority |
 | [src/arena.js](src/arena.js) | Classroom dimensions, HUD boundary, floor and rain height |

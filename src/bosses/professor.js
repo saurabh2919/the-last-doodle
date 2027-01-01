@@ -14,6 +14,7 @@ export class Professor {
     this.scene = scene;
     this.attacks = classroom;
     prepareClassroomAttacks(scene);
+    this.defeatTaunt = "My doodles in math class lasted longer.";
     this.health = new BossHealth(scene, "Professor Geometry", this.attacks.maxHP);
     for (const hurt of [false, true]) {
       paint(scene, hurt ? "professorHit" : "professor", WIDTH, HEIGHT, c => {

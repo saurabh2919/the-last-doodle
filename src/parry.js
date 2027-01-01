@@ -89,7 +89,7 @@ export class Practice {
     this.score = this.ink = this.turn = 0;
     this.shots = 0;
     this.striped = false;
-    this.nextShot = this.scene.time.now + 950;
+    this.nextShot = this.scene.playTime + 950;
     this.returning = false;
     this.followUp = null;
     this.wave?.reset();

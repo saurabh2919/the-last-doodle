@@ -40,8 +40,8 @@ export class Health {
     const s = this.scene;
     const age = now - this.diedAt;
     s.practice.trail.clear();
-    s.practice.feedback.setText(s.boss || age < REDRAW ? "Erased!" : "Try again!");
-    s.hint.setText(s.boss ? "R · Retry"
+    s.practice.feedback.setText(s.boss ? "" : age < REDRAW ? "Erased!" : "Try again!");
+    s.hint.setText(s.boss ? ""
       : "Redrawing Scribble…   /   Press R to restart now.");
     if (age < UNWIND) {
       s.practice.ring.clear();
@@ -82,5 +82,10 @@ export class Health {
         .setFlipX(false);
       s.practice.update(now, 0, false);
     }
+  }
+
+  // At the point practice would start redrawing, the duel waits for a choice.
+  readyForRetry(now) {
+    return this.hp === 0 && now - this.diedAt >= REDRAW;
   }
 }
