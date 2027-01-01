@@ -1,7 +1,9 @@
+import { setupLevelLinks } from "./levels.js";
 import { agedPaper, wornEdges } from "./paper.js";
 import { scribble, REDRAW_FRAMES } from "./art.js";
 import { readSettings, saveSettings } from "./settings.js";
 
+setupLevelLinks();
 const paper = document.querySelector("#page").getContext("2d");
 paper.scale(2, 2);
 agedPaper(paper, { cover: true });

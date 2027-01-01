@@ -1,3 +1,4 @@
+import { levels } from "../src/levels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setupPauseMenu } from "../src/pause-menu.js";
@@ -11,7 +12,6 @@ test("repeated practice pauses exclude only the time spent in the menu", t => {
   };
   const elements = {
     "#pause": pause, "#pause-menu": menu,
-    "#course": { href: "./play.html", textContent: "Star course" },
     "#current-mode": {},
   };
   let keydown;
@@ -26,7 +26,7 @@ test("repeated practice pauses exclude only the time spent in the menu", t => {
     sys: { pause() {}, resume() {} },
     drawing: { cancel: t.mock.fn() },
   };
-  setupPauseMenu(scene, true);
+  setupPauseMenu(scene, levels.parry);
   assert.equal(change.href, "./play.html");
   pause.onclick();
   assert.equal(scene.drawing.cancel.mock.callCount(), 1);

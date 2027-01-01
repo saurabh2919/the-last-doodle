@@ -50,7 +50,7 @@ export class DuelIntro {
 
   update(now, ground) {
     if (!this.active && !this.label.visible) return;
-    const { sprite, body, boss, practice } = this.scene;
+    const { sprite, body, boss, combat } = this.scene;
     if (this.drawing) {
       this.start ??= now;
       const elapsed = now - this.start;
@@ -82,7 +82,7 @@ export class DuelIntro {
     }
     if (this.active && age >= GO) {
       this.active = false;
-      practice.startBoss(now);
+      combat.scheduler.start(now);
     }
   }
 }

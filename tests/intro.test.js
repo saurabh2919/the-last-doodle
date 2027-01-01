@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DuelIntro } from "../src/intro.js";
-import { Practice } from "../src/parry.js";
+import { AttackScheduler } from "../src/combat/attack-scheduler.js";
 import { classroom } from "../src/bosses/classroom.js";
 
 test("a restarted countdown schedules exactly one opener at GO, even across skipped frames", () => {
@@ -18,7 +18,7 @@ test("a restarted countdown schedules exactly one opener at GO, even across skip
       sprite: { ...image },
       body: { center: { x: 480 }, bottom: 335, setAllowGravity(value) { this.gravity = value; } },
       boss: { enter(progress) { entrances.push(progress); } },
-      practice: { startBoss(now) { calls.push(now); } },
+      combat: { scheduler: { start(now) { calls.push(now); } } },
     },
   });
   intro.reset();
@@ -60,10 +60,10 @@ test("a restarted countdown schedules exactly one opener at GO, even across skip
 test("opening deadlines give the full warning after the intro", () => {
   for (const move of ["bounce", "dodgeBall", "rain", "aimed", "polygon", "sweep"]) {
     const attacks = { ...classroom, createAttackPicker: () => () => move };
-    const practice = { scene: { boss: { attacks, health: { hp: 5 } } } };
-    Practice.prototype.startBoss.call(practice, 3000);
-    assert.equal(practice.nextAttack, move);
+    const scheduler = new AttackScheduler({ boss: { attacks, health: { hp: 5 } } });
+    scheduler.start(3000);
+    assert.equal(scheduler.nextAttack, move);
     const hand = move === "bounce" || move === "dodgeBall";
-    assert.equal(practice.nextShot, 3000 + (hand ? 450 + classroom.phase(5).ballWarning : 950));
+    assert.equal(scheduler.nextShot, 3000 + (hand ? 450 + classroom.phase(5).ballWarning : 950));
   }
 });

@@ -83,9 +83,15 @@ Open the root page on the preview server. Select Practice and choose Star course
 
 | File | Responsibility |
 | --- | --- |
-| [src/main.js](src/main.js) | Scene setup, movement, physics and restarts |
+| [src/main.js](src/main.js) | Scene setup, physics, game loop and restarts |
+| [src/levels.js](src/levels.js) | Level selection from URLs, layouts, menu destinations and instructions |
+| [src/player/movement.js](src/player/movement.js) | Running, jumping, dashing and pose selection |
+| [src/ui/play-page.js](src/ui/play-page.js) | Training links, display preferences and duel results |
+| [src/ui/play.css](src/ui/play.css) | Training, arena and dialog styles |
 | [src/art.js](src/art.js) | Notebook, graphite strokes and cached animation frames |
-| [src/parry.js](src/parry.js) | Practice goal, projectile patterns, timing and ink rewards |
+| [src/parry.js](src/parry.js) | Practice goal, parry timing and contact rules |
+| [src/combat/combat.js](src/combat/combat.js) | Practice shots, combat outcomes, ring feedback and ink rewards |
+| [src/combat/attack-scheduler.js](src/combat/attack-scheduler.js) | Boss turns, warnings, combinations and recovery |
 | [src/drawing.js](src/drawing.js) | Stroke preview, ink costs, shields and temporary platforms |
 | [src/hit.js](src/hit.js) | Knockback, hit freeze and temporary protection |
 | [src/pause-menu.js](src/pause-menu.js) | Shared pause, resume and practice selection |

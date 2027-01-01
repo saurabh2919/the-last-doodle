@@ -1,16 +1,9 @@
-import { WIDTH, HEIGHT } from "./arena.js";
+import { WIDTH } from "./arena.js";
 import { agedPaper, wornEdges } from "./paper.js";
 import { PRACTICE_GOAL } from "./parry.js";
 
 const ink = "#212839",
   paper = "#fff9e7";
-export const ledges = [
-  [0, 472, 960],
-  [202, 362, 182],
-  [463, 252, 165],
-  [712, 152, 166],
-];
-
 export function paint(scene, key, w, h, draw) {
   const texture = scene.textures.createCanvas(key, w, h);
   const c = texture.context;
@@ -196,7 +189,7 @@ export function scribble(c, i, pose, looseEnd = true) {
   }
 }
 export function prepareArt(scene, options) {
-  paint(scene, "page", WIDTH, options.arena ? HEIGHT : 540, (c) => page(c, options));
+  paint(scene, "page", WIDTH, options.height, (c) => page(c, options));
   if (options.drill || options.arena) {
     for (let i = 0; i < REDRAW_FRAMES; i++)
       paint(scene, "redraw" + i, 112, 84, (c) => scribble(c, i, "redraw"));

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPatternPicker } from "../src/attacks/patterns.js";
-import { Practice } from "../src/parry.js";
+import { AttackScheduler } from "../src/combat/attack-scheduler.js";
 import { classroom } from "../src/bosses/classroom.js";
 
 test("all six moves can open, with fewer pink attacks and more sweeps at lower HP", () => {
@@ -42,30 +42,29 @@ test("the Professor speeds up and leaves shorter pauses after each return", () =
   }
 });
 
-test("scheduleBoss uses remaining HP, respects warnings and stops at victory", () => {
+test("schedule uses remaining HP, respects warnings and stops at victory", () => {
   const health = { hp: 5 };
-  const practice = Object.create(Practice.prototype);
-  practice.scene = { boss: { attacks: classroom, health } };
-  practice.pickAttack = () => "aimed";
-  practice.scheduleBoss(1000, "dodge");
-  assert.equal(practice.nextShot, 1240);
+  const scheduler = new AttackScheduler({ boss: { attacks: classroom, health } });
+  scheduler.pickAttack = () => "aimed";
+  scheduler.schedule(1000, "dodge");
+  assert.equal(scheduler.nextShot, 1240);
   health.hp = 1;
-  practice.scheduleBoss(1000, "dodge");
-  assert.equal(practice.nextShot, 1110);
-  practice.pickAttack = () => "bounce";
-  practice.scheduleBoss(1000, "returned");
-  assert.equal(practice.nextShot, 1340 + classroom.bounce.warning);
-  practice.pickAttack = () => "dodgeBall";
-  practice.scheduleBoss(1000, "dodge");
-  assert.equal(practice.nextShot, 1110 + classroom.dodgeBall.warning);
-  practice.pickAttack = () => "polygon";
-  practice.scheduleBoss(1000, "dodge");
-  assert.equal(practice.nextShot, 1360);
-  practice.scheduleBoss(1000, "hurt");
-  assert.equal(practice.nextShot, 1430);
+  scheduler.schedule(1000, "dodge");
+  assert.equal(scheduler.nextShot, 1110);
+  scheduler.pickAttack = () => "bounce";
+  scheduler.schedule(1000, "returned");
+  assert.equal(scheduler.nextShot, 1340 + classroom.bounce.warning);
+  scheduler.pickAttack = () => "dodgeBall";
+  scheduler.schedule(1000, "dodge");
+  assert.equal(scheduler.nextShot, 1110 + classroom.dodgeBall.warning);
+  scheduler.pickAttack = () => "polygon";
+  scheduler.schedule(1000, "dodge");
+  assert.equal(scheduler.nextShot, 1360);
+  scheduler.schedule(1000, "hurt");
+  assert.equal(scheduler.nextShot, 1430);
   health.hp = 0;
-  practice.pickAttack = () => assert.fail("attack scheduled after victory");
-  practice.scheduleBoss(2000, "returned");
+  scheduler.pickAttack = () => assert.fail("attack scheduled after victory");
+  scheduler.schedule(2000, "returned");
 });
 
 test("another boss can set its own HP, repeat rules, counters and combo timing", () => {
@@ -127,23 +126,21 @@ test("an entire duel has bounded waits and more paired counters at one HP", () =
 
 test("a dodge can chain into a full ruler warning but never a third attack", () => {
   const pick = classroom.createAttackPicker(() => 0.32);
-  const practice = Object.create(Practice.prototype);
-  practice.scene = { boss: { attacks: classroom, health: { hp: 1 } } };
-  practice.pickAttack = pick;
+  const scheduler = new AttackScheduler({ boss: { attacks: classroom, health: { hp: 1 } } });
+  scheduler.pickAttack = pick;
   assert.equal(pick(1), "aimed");
   assert.equal(pick(1), "aimed");
   pick(1);
   assert.equal(pick(1), "aimed");
-  practice.scheduleBoss(1000, "dodge");
-  assert.equal(practice.nextAttack, "sweep");
-  assert.equal(practice.nextShot, 1000);
+  scheduler.schedule(1000, "dodge");
+  assert.equal(scheduler.nextAttack, "sweep");
+  assert.equal(scheduler.nextShot, 1000);
   assert.equal(pick.followUp(1, "sweep"), null);
   assert.equal(pick.afterDodge(1), null);
 });
 
 test("a rain follow-up keeps its gap aim and schedules only one live star", () => {
   for (const hp of [3, 1]) {
-    const practice = Object.create(Practice.prototype);
     const boss = { health: { hp }, sprite: { x: 610 }, attacks: classroom, windUp() {} };
     const target = { x: 934 };
     const rain = {
@@ -155,23 +152,26 @@ test("a rain follow-up keeps its gap aim and schedules only one live star", () =
     const rolls = hp === 1 ? [0.33, 0.54, 0.33, 0.15, 0] : [0.33, 0.54, 0.15, 0];
     const pick = classroom.createAttackPicker(() => rolls.shift());
     while (rolls.length > 2) pick(hp);
-    Object.assign(practice, {
-      scene: { boss }, pickAttack: pick, nextAttack: pick(hp), nextShot: 0,
-      waves: { rain }, ball: { visible: false }, feedback: { setText() {} },
+    const shot = {
+      ball: { visible: false }, feedback: { setText() {} },
       attack: { launch(shot, aim) { launches.push(aim.x); shot.ball.visible = true; } },
-    });
-    practice.bossTurn(0, 16, target, 29);
+    };
+    const scheduler = new AttackScheduler({ boss }, shot, { rain });
+    scheduler.pickAttack = pick;
+    scheduler.nextAttack = pick(hp);
+    scheduler.nextShot = 0;
+    scheduler.advance(0, 16, target, 29);
     const launch = hp === 1 ? 1260 : 1620;
-    practice.bossTurn(launch - 300, 16, target, 29);
+    scheduler.advance(launch - 300, 16, target, 29);
     assert.deepEqual(launches, []);
     target.x = 650;
-    practice.bossTurn(launch, 16, target, 29);
+    scheduler.advance(launch, 16, target, 29);
     assert.equal(launches.length, hp === 1 ? 1 : 0);
     rain.active = false;
-    practice.bossTurn(launch + 16, 16, target, 29);
+    scheduler.advance(launch + 16, 16, target, 29);
     assert.deepEqual(launches, [560]);
-    assert.equal(practice.wave, null);
-    assert.equal(practice.followUp, null);
+    assert.equal(scheduler.wave, null);
+    assert.equal(scheduler.followUp, null);
   }
 });
 
@@ -186,12 +186,11 @@ test("early warnings shorten for all moves while the last two phases keep their 
     const phase = classroom.phase(hp);
     assert.deepEqual([phase.rainWarning, phase.sweepWarning, phase.aimedWarning, phase.polygonWarning],
       [rain, sweep, needles, polygon]);
-    const practice = Object.create(Practice.prototype);
-    practice.scene = { boss: { attacks: classroom, health: { hp } } };
+    const scheduler = new AttackScheduler({ boss: { attacks: classroom, health: { hp } } });
     for (const name of ["bounce", "dodgeBall"]) {
-      practice.pickAttack = () => name;
-      practice.scheduleBoss(1000, "dodge");
-      assert.equal(practice.nextShot, 1000 + phase.recovery.dodge + hand);
+      scheduler.pickAttack = () => name;
+      scheduler.schedule(1000, "dodge");
+      assert.equal(scheduler.nextShot, 1000 + phase.recovery.dodge + hand);
     }
   }
 });
@@ -199,9 +198,28 @@ test("early warnings shorten for all moves while the last two phases keep their 
 test("a returned shot schedules no attack in damage preview or after victory", () => {
   for (const [hp, previewHit] of [[4, true], [0, false]]) {
     const scene = { boss: { health: { hp }, attacks: classroom }, previewHit };
-    const practice = { scene, nextShot: Infinity, nextAttack: null };
-    Practice.prototype.scheduleBoss.call(practice, 1000, "returned");
-    assert.equal(practice.nextShot, Infinity);
-    assert.equal(practice.nextAttack, null);
+    const scheduler = new AttackScheduler(scene);
+    scheduler.schedule(1000, "returned");
+    assert.equal(scheduler.nextShot, Infinity);
+    assert.equal(scheduler.nextAttack, null);
   }
+});
+
+test("an interrupted pair keeps the promised star and retry clears the warning", () => {
+  const boss = { attacks: classroom, health: { hp: 1 }, windUp() {} };
+  const scheduler = new AttackScheduler({ boss });
+  let cleared = 0;
+  scheduler.followUp = { deadline: 1500 };
+  scheduler.wave = { reset() { cleared++; } };
+  scheduler.side = -1;
+  scheduler.interrupt(1000, true);
+  assert.equal(cleared, 1);
+  assert.equal(scheduler.nextAttack, "bounce");
+  assert.equal(scheduler.nextShot, 1000 + classroom.phase(1).recovery.hurt + classroom.bounce.warning);
+  assert.equal(scheduler.followUp, null);
+  assert.equal(scheduler.side, 0);
+  scheduler.reset();
+  assert.equal(scheduler.nextShot, Infinity);
+  assert.equal(scheduler.nextAttack, null);
+  assert.equal(scheduler.wave, null);
 });

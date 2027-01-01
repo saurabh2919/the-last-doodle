@@ -1,14 +1,15 @@
+import { levels } from "./levels.js";
 import { setupGameDialog } from "./game-dialog.js";
 
 // DOM controls stay usable while Phaser has suspended scene input and physics.
-export function setupPauseMenu(scene, drill) {
+export function setupPauseMenu(scene, level) {
   const menu = setupGameDialog("#pause-menu");
   const pause = document.querySelector("#pause");
-  const other = document.querySelector(drill ? "#course" : "#mode");
+  const other = level === levels.parry ? levels.course : levels.parry;
   const change = menu.querySelector("#switch-mode");
   change.href = other.href;
-  change.textContent = scene.boss ? "Practice Arena" : other.textContent;
-  menu.querySelector("#current-mode").textContent = scene.boss ? "Boss arena" : drill ? "Parry practice" : "Star course";
+  change.textContent = scene.boss ? "Practice Arena" : other.name;
+  menu.querySelector("#current-mode").textContent = level.name;
 
   function open() {
     if (menu.open || scene.result?.open || (scene.boss && (!scene.health.hp || !scene.boss.health.hp))) return;

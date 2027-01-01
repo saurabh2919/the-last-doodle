@@ -39,17 +39,17 @@ export class Health {
   animate(now) {
     const s = this.scene;
     const age = now - this.diedAt;
-    s.practice.trail.clear();
-    s.practice.feedback.setText(s.boss ? "" : age < REDRAW ? "Erased!" : "Try again!");
+    s.combat.trail.clear();
+    s.combat.feedback.setText(s.boss ? "" : age < REDRAW ? "Erased!" : "Try again!");
     s.hint.setText(s.boss ? ""
       : "Redrawing Scribble…   /   Press R to restart now.");
     if (age < UNWIND) {
-      s.practice.ring.clear();
-      s.practice.drawRing(now, s.body.center.x, s.body.center.y);
+      s.combat.ring.clear();
+      s.combat.drawRing(now, s.body.center.x, s.body.center.y);
       s.hit.animate(now);
       return;
     }
-    s.practice.ring.clear();
+    s.combat.ring.clear();
     s.sprite.setScale(1).setRotation(0).setAlpha(1);
     if (age < SCATTER) {
       const remaining = (SCATTER - age) / (SCATTER - UNWIND);
@@ -80,7 +80,7 @@ export class Health {
         .setTexture("idle0")
         .setPosition(s.body.center.x, s.body.bottom)
         .setFlipX(false);
-      s.practice.update(now, 0, false);
+      s.combat.update(now, 0, false);
     }
   }
 

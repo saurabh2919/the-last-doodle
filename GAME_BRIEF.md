@@ -7,7 +7,7 @@
 
 **Current milestone** · The classroom duel is playable from entrance through replay. The Professor’s six attacks, combinations and HP-based warnings are playable. The entrance, countdown, defeat, victory and replay are in place.
 
-**Resume here** · The title screen is playable. Next, connect Play Game to level selection, then build the opening tutorial and local progress. For now Play Game opens the classroom. Practice offers both training modes. Settings saves FPS and practice control guide visibility locally.
+**Resume here** · The title screen is playable. The architecture pass separated level definitions, movement, boss scheduling and page UI. Next, connect Play Game to level selection, then build the opening tutorial and local progress. For now Play Game opens the classroom. Practice offers both training modes. Settings saves FPS and practice control guide visibility locally.
 
 > Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the three-star course and a 10-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 3 HP or below, watch for needles followed by a ruler and for stars paired with rain or a ruler. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
 
@@ -16,7 +16,7 @@ The creator knows JavaScript and is learning game development. Explain changes u
 ## Local development
 
 - Use Node.js (tested with 22.23.5). Run `npm ci` on a fresh checkout, then `npm run dev` to open the title screen through Vite. Run `npm run build` and `npm run preview` to test the production build.
-- Vite 7.3.8 and Phaser 3.90.0 with Arcade Physics and Canvas rendering at 960 × 540 for training and 960 × 600 for the classroom. src/main.js handles controls and physics. src/art.js prepares the notebook, ledges and cached animation frames.
+- Vite 7.3.8 and Phaser 3.90.0 with Arcade Physics and Canvas rendering at 960 × 540 for training and 960 × 600 for the classroom. src/main.js handles controls and physics. src/levels.js defines layouts and routes. src/art.js prepares the notebook and cached animation frames.
 - Open `/play.html` for the movement course or `/play.html?drill=parry` for parry practice. Move with A/D or left/right arrows, hold Space for a higher jump, dash with Shift and restart with R. Collect three stars on the course. Tap E to parry in the drill, then left-drag to draw. The separate Canvas preview at `/studies.html` is driven by `studies.js` and hidden from player menus. Edit `src/` for playable mechanics. Vite generates `dist/`.
 - The training page ran at 59.3 FPS over six seconds in headless Chrome with GPU acceleration disabled on the development MacBook Air. Test again with drawing and boss attacks.
 
@@ -65,7 +65,7 @@ Vary the rules through the medium. Graphite can be erased, charcoal crumbles und
 
 ## Implemented mechanics and regression checks
 
-**Movement** — `src/art.js` caches eight idle frames and 24 running frames. The hips move with the lean, and each planted foot sweeps backward. In `src/main.js` a run cycle covers 96 pixels of forward travel. Jump and dash use tucked poses.
+**Movement** — `src/art.js` caches eight idle frames and 24 running frames. The hips move with the lean, and each planted foot sweeps backward. In `src/player/movement.js` a run cycle covers 96 pixels of forward travel. Jump and dash use tucked poses.
 
 **Facing during hits** — Residual knockback used to trigger a backward running animation when the stun ended. Sprite orientation now follows `this.facing`. Running advances only when `dx * this.facing > 0.1` on the ground outside stun and dash. Keep facing independent of velocity. Without movement input, a hit from the right should leave Scribble facing right through recovery, and a hit from the left should leave him facing left, regardless of his initial direction.
 
@@ -75,7 +75,7 @@ Vary the rules through the medium. Graphite can be erased, charcoal crumbles und
 
 In both training modes, Esc or Pause opens the practice menu. Resume keeps progress and the remaining lifetimes of released lines. An unfinished drag is cancelled without spending ink. Switching between Star course and Parry practice starts a new run.
 
-Open `play.html?drill=parry` to reflect 10 stars. Adjust `PRACTICE_GOAL` in `src/parry.js` to change the target. Tap E for a 55 px circle lasting 200 ms. Contact within the first 80 ms is perfect. Recovery takes 600 ms after expiry, 150 ms on success and zero for perfect timing. `src/parry.js` handles timings, incoming shots and ink rewards. It calls `src/hit.js` for knockback. Normal parries give 34 ink, perfect parries give 50, capped at 100. These rewards are provisional.
+Open `play.html?drill=parry` to reflect 10 stars. Adjust `PRACTICE_GOAL` in `src/parry.js` to change the target. Tap E for a 55 px circle lasting 200 ms. Contact within the first 80 ms is perfect. Recovery takes 600 ms after expiry, 150 ms on success and zero for perfect timing. `src/parry.js` handles timing and contact. `src/combat/attack-scheduler.js` manages boss turns. `src/combat/combat.js` handles incoming shots and ink rewards and calls `src/hit.js` for knockback. Normal parries give 34 ink, perfect parries give 50, capped at 100. These rewards are provisional.
 
 The second shot of every four is striped. Dodge it or block it with a line. Attempting to parry it breaks the ring in red, knocks Scribble back and gives no ink or score. Normal parries flash green and perfect ones flash gold. The foot dust emitter sprays graphite from the contact point on the circle (15 particles for green, 30 for gold, 20 for red).
 

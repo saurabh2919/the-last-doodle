@@ -21,10 +21,10 @@ Before a long tuning or polish pass, record the current milestone, where work pa
 
 ## Choose the owner of a change
 
-- The Phaser scene in src/main.js wires systems together, reads controls, moves the player and coordinates resets. Keep detailed attack logic out of the scene.
+- The Phaser scene in src/main.js wires systems together, reads controls and coordinates resets. Keep movement and pose selection in src/player/movement.js, level details in src/levels.js and page controls in src/ui/play-page.js. Keep detailed attack logic out of the scene.
 - Keep reusable movement and contact calculations in src/attacks/. They may use the boss interface, never a specific boss import or an assumption about its maximum HP.
 - Keep encounter art, attack order, hints and phase tuning in src/bosses/. The boss owns its pose, launch point, damage response and contact shape. A new look for an existing attack belongs here.
-- Use src/parry.js for parry timing, practice shots and resolving contacts. Use src/hit.js for reactions and protection, src/health.js for player hearts and death, and src/drawing.js for ink spending and stroke collisions. Avoid applying damage or rewards twice.
+- Use src/parry.js for parry timing and contact rules, src/combat/combat.js for practice shots and hit outcomes, and src/combat/attack-scheduler.js for boss turns. Use src/hit.js for reactions and protection, src/health.js for player hearts and death, and src/drawing.js for ink spending and stroke collisions. Avoid applying damage or rewards twice.
 - Share reusable art through src/art.js or sketch.js. Keep scripted experiments in studies.js separate from playable code. Only Scribble has the moving graphite knot.
 
 ## Keep gameplay consistent

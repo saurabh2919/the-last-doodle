@@ -33,7 +33,7 @@ function clearSpans(x, y, ux, uy, length, body, from = 0) {
 }
 
 function plan(start, pointer, scene) {
-  const ink = scene.practice.ink;
+  const ink = scene.combat.ink;
   const { x, y } = start;
   const dx = pointer.x - x;
   let dy =
@@ -118,7 +118,7 @@ export class Drawing {
       if (scene.health.hp) {
         const { parts, cost } = plan(this.start, p, scene);
         for (const part of parts) this.add(part);
-        scene.practice.ink -= cost;
+        scene.combat.ink -= cost;
       }
       this.cancel();
     });
@@ -172,7 +172,7 @@ export class Drawing {
     });
     if (!this.start) return;
     const s = this.scene;
-    const ink = s.practice.ink;
+    const ink = s.combat.ink;
     const { parts, cost, horizontal } = plan(
       this.start,
       s.input.activePointer,
