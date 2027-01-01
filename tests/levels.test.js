@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { levels, selectLevel } from "../src/levels.js";
+import { levels, selectLevel } from "../src/levels.ts";
 
 test("every menu destination opens its matching level", () => {
   for (const level of Object.values(levels)) {

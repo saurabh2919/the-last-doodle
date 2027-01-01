@@ -1,11 +1,33 @@
-import { createPatternPicker } from "../attacks/patterns.js";
+import type Phaser from "phaser";
+import { createPatternPicker, type Patterns, type PatternRules } from "../attacks/patterns.ts";
 import { ShrinkingPolygon } from "./geometry.js";
 import { paint } from "../art.js";
 import { drawEdgeArrows } from "../attacks/arrows.js";
 
+export type ClassroomHP = 1 | 2 | 3 | 4 | 5;
+type Move = "bounce" | "polygon" | "rain" | "aimed" | "dodgeBall" | "sweep";
+
+interface ClassroomPhase {
+  aimInward?: boolean;
+  gapDistance: number;
+  ballWarning?: number;
+  polygonWarning: number;
+  rainWarning: number;
+  acceleration: number;
+  bounceSpeed: number;
+  sweepSpeed: number;
+  sweepWarning: number;
+  aimedWarning: number;
+  aimedSpacing: number;
+  aimedSpeed: number;
+  shrinkTime: number;
+  tilt: number;
+  recovery: { dodge: number; returned: number; hurt: number; beforePolygon: number };
+}
+
 // Pick a row when an attack starts so its timing stays fixed through the wave.
 // Distances are in pixels, speeds in px/s and warning times in ms.
-const PHASES = {
+const PHASES: Record<ClassroomHP, ClassroomPhase> = {
   5: {
     aimInward: true,
     gapDistance: 300,
@@ -97,8 +119,8 @@ const finale = {
   launchAfter: { rain: 260, sweep: 780 },
   overlap: true,
 };
-const chains = { aimed: { next: "sweep", chance: 0.35 } };
-const RULES = {
+const chains: PatternRules<Move>["chains"] = { aimed: { next: "sweep", chance: 0.35 } };
+const RULES: Record<ClassroomHP, PatternRules<Move>> = {
   5: { maxHazards: 4 },
   4: { maxHazards: 5 },
   3: { maxHazards: 5, combo: middle, chains },
@@ -107,7 +129,7 @@ const RULES = {
 };
 
 // Relative weights before applying repeat and streak limits.
-const WEIGHTS = {
+const WEIGHTS: Record<ClassroomHP, Record<Move, number>> = {
   5: { bounce: 14, polygon: 14, rain: 18, aimed: 18, dodgeBall: 17, sweep: 19 },
   4: { bounce: 9, polygon: 9, rain: 20, aimed: 20, dodgeBall: 20, sweep: 22 },
   3: { bounce: 5, polygon: 5, rain: 21, aimed: 21, dodgeBall: 23, sweep: 25 },
@@ -115,16 +137,16 @@ const WEIGHTS = {
   1: { bounce: 0.25, polygon: 0.75, rain: 21, aimed: 21, dodgeBall: 27, sweep: 30 },
 };
 
-const patterns = {
+const patterns: Patterns<Move, ClassroomHP> = {
   weights: hp => WEIGHTS[hp],
   rules: hp => RULES[hp],
   counters: ["bounce", "polygon"],
 };
 
 export const classroom = {
-  phase: (hp) => PHASES[hp],
+  phase: (hp: ClassroomHP) => PHASES[hp],
   maxHP: 5,
-  createAttackPicker: random => createPatternPicker(patterns, random),
+  createAttackPicker: (random?: () => number) => createPatternPicker(patterns, random),
   shapes: { polygon: ShrinkingPolygon },
   aimed: {
     texture: "compassNeedle",
@@ -146,21 +168,21 @@ export const classroom = {
   rain: {
     texture: "rainTriangle", guide: 0x99501c, marker: 0xffca42,
     // A runner can still be a full lane away when the final star fires.
-    followUpTarget: wave => ({ x: wave.safeX }),
+    followUpTarget: (wave: { safeX: number }) => ({ x: wave.safeX }),
   },
   sweep: {
     texture: "sweepRuler",
     color: 0xffca42,
     hand: -1,
-    drawWarning: (g, direction) =>
+    drawWarning: (g: Phaser.GameObjects.Graphics, direction: number) =>
       drawEdgeArrows(g, direction, 0xffca42, 0x212839),
     hitMessage: "Jump the ruler!",
   },
 };
 
 // The drill already prepares pinkStar in art.js.
-export function prepareClassroomAttacks(scene) {
-  paint(scene, classroom.dodgeBall.texture, 42, 42, (c) => {
+export function prepareClassroomAttacks(scene: Phaser.Scene) {
+  paint(scene, classroom.dodgeBall.texture, 42, 42, (c: CanvasRenderingContext2D) => {
     c.beginPath();
     c.arc(21, 21, 18, 0, Math.PI * 2);
     c.fillStyle = "#245acb";
@@ -172,7 +194,7 @@ export function prepareClassroomAttacks(scene) {
     c.stroke(new Path2D("M13 13L29 29 M29 12L13 30"));
   });
 
-  paint(scene, classroom.aimed.texture, 52, 20, (c) => {
+  paint(scene, classroom.aimed.texture, 52, 20, (c: CanvasRenderingContext2D) => {
     c.lineWidth = 2;
     c.fillRect(8, 4, 26, 12);
     c.fillStyle = "#ffca42";
@@ -192,7 +214,7 @@ export function prepareClassroomAttacks(scene) {
     c.stroke();
   });
 
-  paint(scene, classroom.rain.texture, 44, 42, (c) => {
+  paint(scene, classroom.rain.texture, 44, 42, (c: CanvasRenderingContext2D) => {
     const shape = new Path2D("M2 4 L42 3 L22 39 Z");
     c.fill(shape);
     c.strokeStyle = "#212839";
@@ -206,7 +228,7 @@ export function prepareClassroomAttacks(scene) {
     }
   });
 
-  paint(scene, classroom.sweep.texture, 176, 48, (c) => {
+  paint(scene, classroom.sweep.texture, 176, 48, (c: CanvasRenderingContext2D) => {
     c.fillStyle = "#ffca42";
     c.lineWidth = 3;
     c.fillRect(2, 2, c.canvas.width - 4, c.canvas.height - 4);

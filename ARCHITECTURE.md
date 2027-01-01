@@ -4,15 +4,21 @@ The project groups code by gameplay responsibility. If you know Angular or Nest,
 
 ## Title screen
 
-Vite builds index.html for the title and play.html for Phaser. [Title](src/title.js) draws the notebook once with the shared paper helpers. animateCover moves the SVG pencil while the canvas reuses the redraw and idle poses from src/art.js. The cover supplies its own strand at the pencil tip. Reduced motion shows a static finished drawing. Practice and Settings switch panels on the title page. [Settings](src/settings.js) stores the two display choices in localStorage. setupPlayPage reads them once per run of the page. The standalone studies remain at studies.html.
+Vite builds index.html for the title and play.html for Phaser. [Title](src/title.js) draws the notebook once with the shared paper helpers. animateCover moves the SVG pencil while the canvas reuses the redraw and idle poses from src/art.js. The cover supplies its own strand at the pencil tip. Reduced motion shows a static finished drawing. Practice and Settings switch panels on the title page. [Settings](src/settings.ts) stores the two display choices in localStorage. setupPlayPage reads them once per run of the page. The standalone studies remain at studies.html.
 
 After the drawing finishes, the pencil stays still while Scribble blinks. On navigation, play.html hides the shared layout until the first Phaser scene render. GamePage.create registers a one-time listener that reveals the selected mode with a 220 ms fade. Reduced motion skips the fade.
 
+## TypeScript boundaries
+
+The compiler checks src/**/*.ts in strict mode. JavaScript imports remain usable during migration. Their inferred types can be incomplete, so keep running the browser and gameplay checks. Use explicit .ts extensions and type-only imports for interfaces. Node runs the tests by stripping types, and Vite builds the browser code.
+
+The registry checks each boss against the shared Boss interface. BossId is derived from the registry keys. The level module imports only that type, keeping boss code off the title page. The Professor supplies ClassroomHP and a list of move names so a missing phase or misspelled weight fails type checking. Shared pattern rules accept other bosses’ HP ranges and move names.
+
 ## Selecting a level
 
-[levels.js](src/levels.js) contains the course, drill and classroom data. Both pages call setupLevelLinks to fill in destinations for anchors with data-level. The title can read this data without importing Phaser. On play.html, selectLevel resolves the URL before Phaser starts. A known arena takes precedence over the drill. Unknown destinations default to the course unless a valid drill was requested.
+[levels.ts](src/levels.ts) contains the course, drill and classroom data. Both pages call setupLevelLinks to fill in destinations for anchors with data-level. The title can read this data without importing Phaser. On play.html, selectLevel resolves the URL before Phaser starts. A known arena takes precedence over the drill. Unknown destinations default to the course unless a valid drill was requested.
 
-GamePage creates the boss from the registry in main.js. [play-page.js](src/ui/play-page.js) applies the page title, accessible instructions, links and saved display preferences. [play.css](src/ui/play.css) styles the page and dialogs.
+GamePage creates the boss from [the boss registry](src/bosses/registry.ts). [play-page.js](src/ui/play-page.js) applies the page title, accessible instructions, links and saved display preferences. [play.css](src/ui/play.css) styles the page and dialogs.
 
 ## Follow one frame
 
@@ -26,7 +32,7 @@ GamePage creates the boss from the registry in main.js. [play-page.js](src/ui/pl
 
 [Pause menu](src/pause-menu.js) pauses training, the duel entrance and combat with Esc and cancels unfinished strokes. The DOM dialog can receive input while Phaser is paused. GamePage.playTime subtracts paused milliseconds from scene time so shot deadlines, platform expiry, cooldowns and respawn stay synchronized. Switching modes loads a new page.
 
-For example, to change how far the ruler travels per second, edit sweepSpeed in [classroom.js](src/bosses/classroom.js). GroundSweep.start reads it once. GroundSweep.advance multiplies it by elapsed seconds. Changing the ruler's stripes only requires editing prepareClassroomAttacks.
+For example, to change how far the ruler travels per second, edit sweepSpeed in [classroom.ts](src/bosses/classroom.ts). GroundSweep.start reads it once. GroundSweep.advance multiplies it by elapsed seconds. Changing the ruler's stripes only requires editing prepareClassroomAttacks.
 
 ## Duel entrance
 
@@ -46,7 +52,7 @@ For example, to change how far the ruler travels per second, edit sweepSpeed in 
 
 ### Reusing the boss scheduler
 
-Use `createAttackPicker: random => createPatternPicker(patterns, random)` from [patterns.js](src/attacks/patterns.js). Supply `weights(hp)`, `rules(hp)` and a `counters` list of parryable move names. Give every phase a positive counter weight and enough distinct moves to respect repeat limits. Each picker owns its history. Reset creates a new picker.
+Use `createAttackPicker: random => createPatternPicker(patterns, random)` from [patterns.ts](src/attacks/patterns.ts). Supply `weights(hp)`, `rules(hp)` and a `counters` list of parryable move names. Give every phase a positive counter weight and enough distinct moves to respect repeat limits. Each picker owns its history. Reset creates a new picker.
 
 - Set `maxHazards` for the longest run without a counter and `maxRepeat` for consecutive identical hazards (default one).
 - Optional `chains[lead]` supplies a next move and probability after a clean dodge. The second move keeps its full warning and uses no recovery delay. It cannot start another combination.
@@ -65,7 +71,7 @@ Each drawing and its collision checks use the same points. During the warning, a
 2. Supply `attacks.phase(hp)` for every living HP value. It returns bounceSpeed, rainWarning, gapDistance, acceleration, sweepSpeed, sweepWarning and optionally aimInward. A seven-heart boss can map ranges of HP to three difficulty rows. Zero HP stops scheduling.
 3. Supply phase.recovery times for dodge, returned and hurt in milliseconds and the bounce, rain and sweep styles. To add an aimed shot, supply an aimed style with texture, radius and color and phase values aimedWarning and aimedSpeed. For a volley, set aimed.offsets to the perpendicular offsets in pixels and phase.aimedSpacing to the launch interval in milliseconds. It overrides the default aimed.spacingMs. Omitting offsets creates a single shot. Each sprite is reused. Supply a createAttackPicker function that returns a function of current HP using `"bounce"`, `"rain"`, `"sweep"` and optionally `"aimed"` or `"dodgeBall"`. Include a returnable move so the player can win. Set sweep.hitMessage to match the artwork.
 4. Provide sprite, health.hp, bounds, reset(), update(dt, target), shotOrigin(side), windUp(progress, side, color), contact(ball, radius) and takeHit(point, vx, vy). Side is −1 for left or +1 for right. A zero wind-up clears the warning. Contact returns a world-space impact point or no value. Use the same origin for the warning and launch.
-5. Add the arena to src/levels.js and register its boss in src/main.js. Include its title, accessible instructions and arena art. Test with both player positions and each phase.
+5. Add the arena to src/levels.ts and register its boss in src/bosses/registry.ts. Include its title, accessible instructions and arena art. Test with both player positions and each phase.
 
 Set dodgeBall.lowHp to choose when the wider spread begins. The optional dodgeBall style selects BouncingVolley in src/attacks/bounce.js. AttackScheduler.advance runs the hand warning, then starts the wave with a fixed side and target. Each pooled ball uses BouncingShot.advance for its own bounce. The nearest ball supplies the contact and knockback direction. The first hit clears the wave. The shared pink sprite remains available for single shots and returns. Only striped drill balls check drawn shields in Combat. Polygon returns always use the pink texture.
 

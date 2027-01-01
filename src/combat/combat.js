@@ -4,7 +4,7 @@ import { LaneRain } from "../attacks/rain.js";
 import { BouncingShot, BouncingVolley } from "../attacks/bounce.js";
 
 import { AttackScheduler } from "./attack-scheduler.js";
-import { Parry, ACTIVE_MS, RADIUS, PRACTICE_GOAL } from "../parry.js";
+import { Parry, ACTIVE_MS, RADIUS, PRACTICE_GOAL } from "../parry.ts";
 
 const BALL = 18;
 const impacts = {

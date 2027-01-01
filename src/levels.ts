@@ -1,7 +1,10 @@
+import type { BossId } from "./bosses/registry.ts";
 import { WIDTH, HEIGHT, FLOOR } from "./arena.js";
-import { PRACTICE_GOAL } from "./parry.js";
+import { PRACTICE_GOAL } from "./parry.ts";
 
-const ledges = [
+type Platform = [x: number, y: number, width: number];
+
+const ledges: Platform[] = [
   [0, 472, WIDTH],
   [202, 362, 182],
   [463, 252, 165],
@@ -9,8 +12,16 @@ const ledges = [
 ];
 
 // Keep menu data independent of Phaser so the title can use it too.
-/** @typedef {{name: string, title: string, href: string, height: number, layout: number[][], instructions: string, boss?: string}} Level */
-/** @type {Record<string, Level>} */
+export interface Level {
+  name: string;
+  title: string;
+  href: string;
+  height: number;
+  layout: Platform[];
+  instructions: string;
+  boss?: BossId;
+}
+
 export const levels = {
   course: {
     name: "Star course",
@@ -37,16 +48,25 @@ export const levels = {
     boss: "professor",
     instructions: "Press Escape to pause. Parry pink stars with E. Dash clear of the blue X volley. Shields cannot stop it. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.",
   },
-};
+} satisfies Record<string, Level>;
 
-export function selectLevel(params) {
+export type LevelId = keyof typeof levels;
+
+function isLevelId(id: string | null | undefined): id is LevelId {
+  return id != null && Object.hasOwn(levels, id);
+}
+
+export function selectLevel(params: URLSearchParams): Level {
   const arena = params.get("arena");
-  if (Object.hasOwn(levels, arena) && levels[arena].boss) return levels[arena];
+  const level: Level | undefined = isLevelId(arena) ? levels[arena] : undefined;
+  if (level?.boss) return level;
   return params.get("drill") === "parry" ? levels.parry : levels.course;
 }
 
 export function setupLevelLinks() {
-  for (const link of document.querySelectorAll("a[data-level]")) {
-    link.href = levels[link.dataset.level].href;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-level]")) {
+    const id = link.dataset.level;
+    if (!isLevelId(id)) throw new Error("Unknown level link: " + id);
+    link.href = levels[id].href;
   }
 }

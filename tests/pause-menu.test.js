@@ -1,4 +1,4 @@
-import { levels } from "../src/levels.js";
+import { levels } from "../src/levels.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setupPauseMenu } from "../src/pause-menu.js";

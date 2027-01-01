@@ -1,6 +1,6 @@
 import "../../sketch.js";
 import { HUD_HEIGHT, WIDTH as PAGE_WIDTH, HEIGHT as PAGE_HEIGHT } from "../arena.js";
-import { classroom, prepareClassroomAttacks } from "./classroom.js";
+import { classroom, prepareClassroomAttacks } from "./classroom.ts";
 import { BossHealth } from "./health.js";
 import { paint } from "../art.js";
 

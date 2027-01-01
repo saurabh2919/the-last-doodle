@@ -5,7 +5,7 @@ import { AimedShot } from "../src/attacks/aimed.js";
 import { BouncingShot, BouncingVolley } from "../src/attacks/bounce.js";
 import { LaneRain } from "../src/attacks/rain.js";
 import { GroundSweep } from "../src/attacks/sweep.js";
-import { classroom } from "../src/bosses/classroom.js";
+import { classroom } from "../src/bosses/classroom.ts";
 
 // Stand in for the handful of Phaser methods these mechanics use.
 function image(x, y, texture) {

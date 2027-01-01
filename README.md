@@ -1,6 +1,6 @@
 # The Last Doodle
 
-A 2D sketchbook platformer built with JavaScript, Phaser 3 and Vite. Play as Scribble, a discarded pencil drawing that came to life. Scribble has no attack button. Time a parry to return a projectile, then spend the ink you earn on a shield or a temporary platform.
+A 2D sketchbook platformer built with JavaScript, TypeScript, Phaser 3 and Vite. Play as Scribble, a discarded pencil drawing that came to life. Scribble has no attack button. Time a parry to return a projectile, then spend the ink you earn on a shield or a temporary platform.
 
 ## Play locally
 
@@ -69,6 +69,12 @@ Parry the first pink star to earn ink. Watch where the striped shot comes from. 
 
 For an overhead shot, draw a roof. Green hatching marks a platform you can jump through and land on. All lines fade away after three seconds. If the platform disappears under Scribble, he falls.
 
+## TypeScript and testing
+
+The project is migrating one module at a time. Level definitions, display settings, parry rules, the attack picker, classroom tuning and the boss registry use strict TypeScript. The Phaser scene and remaining gameplay modules still use JavaScript. Node 22.23.5 runs the tests directly, including imports of .ts files.
+
+Run `npm run typecheck` for a quick compiler check or `npm test` for the game tests. The production build checks types before Vite bundles the game. The development server transpiles TypeScript without checking types.
+
 ## Build and check
 
 ```sh
@@ -84,24 +90,25 @@ Open the root page on the preview server. Select Practice and choose Star course
 | File | Responsibility |
 | --- | --- |
 | [src/main.js](src/main.js) | Scene setup, physics, game loop and restarts |
-| [src/levels.js](src/levels.js) | Level selection from URLs, layouts, menu destinations and instructions |
+| [src/levels.ts](src/levels.ts) | Level selection from URLs, layouts, menu destinations and instructions |
 | [src/player/movement.js](src/player/movement.js) | Running, jumping, dashing and pose selection |
 | [src/ui/play-page.js](src/ui/play-page.js) | Training links, display preferences and duel results |
 | [src/ui/play.css](src/ui/play.css) | Training, arena and dialog styles |
 | [src/art.js](src/art.js) | Notebook, graphite strokes and cached animation frames |
-| [src/parry.js](src/parry.js) | Practice goal, parry timing and contact rules |
+| [src/parry.ts](src/parry.ts) | Practice goal, parry timing and contact rules |
 | [src/combat/combat.js](src/combat/combat.js) | Practice shots, combat outcomes, ring feedback and ink rewards |
 | [src/combat/attack-scheduler.js](src/combat/attack-scheduler.js) | Boss turns, warnings, combinations and recovery |
 | [src/drawing.js](src/drawing.js) | Stroke preview, ink costs, shields and temporary platforms |
 | [src/hit.js](src/hit.js) | Knockback, hit freeze and temporary protection |
 | [src/pause-menu.js](src/pause-menu.js) | Shared pause, resume and practice selection |
 | [src/health.js](src/health.js) | Hearts, death timing and practice respawn |
+| [src/bosses/registry.ts](src/bosses/registry.ts) | Boss interface, IDs and constructors |
 | [src/bosses/professor.js](src/bosses/professor.js) | Professor Geometry’s hover, gaze and recoil |
 | [src/bosses/geometry.js](src/bosses/geometry.js) | Shrinking Polygon and pink target priority |
 | [src/arena.js](src/arena.js) | Classroom dimensions, HUD boundary, floor and rain height |
 | [src/paper.js](src/paper.js) | Cached paper tint, grain and worn edges |
-| [src/attacks/patterns.js](src/attacks/patterns.js) | Shared boss attack selection, streak limits and two-move combinations |
-| [src/bosses/classroom.js](src/bosses/classroom.js) | Classroom attack art, attack weights and tuning by boss health |
+| [src/attacks/patterns.ts](src/attacks/patterns.ts) | Shared boss attack selection, streak limits and two-move combinations |
+| [src/bosses/classroom.ts](src/bosses/classroom.ts) | Classroom attack art, attack weights and tuning by boss health |
 | [src/attacks/arrows.js](src/attacks/arrows.js) | Reusable directional warnings |
 | [src/attacks/aimed.js](src/attacks/aimed.js) | Locked aim, straight flight and shield checks |
 | [src/attacks/sweep.js](src/attacks/sweep.js) | Ruler warning, movement and contact point |
@@ -110,7 +117,7 @@ Open the root page on the preview server. Select Practice and choose Star course
 | [src/bosses/health.js](src/bosses/health.js) | Shared boss health and segmented bar |
 | [sketch.js](sketch.js) | Canvas helpers and professor artwork shared by the studies and game |
 | [src/title.js](src/title.js) | Title artwork and menu navigation |
-| [src/settings.js](src/settings.js) | Saved display preferences |
+| [src/settings.ts](src/settings.ts) | Saved display preferences |
 | [studies.js](studies.js) | Separate Canvas art studies |
 
 Start with [How the game works](ARCHITECTURE.md) for a walkthrough of one frame and how to reuse attacks. [AGENT.md](AGENT.md) contains the project coding rules and verification checklist.

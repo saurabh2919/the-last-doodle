@@ -1,6 +1,6 @@
 import { setupGameDialog } from "../game-dialog.js";
-import { levels, setupLevelLinks } from "../levels.js";
-import { readSettings } from "../settings.js";
+import { levels, setupLevelLinks } from "../levels.ts";
+import { readSettings } from "../settings.ts";
 
 export function setupPlayPage(level, restart) {
   setupLevelLinks();

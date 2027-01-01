@@ -1,6 +1,6 @@
 import { WIDTH } from "./arena.js";
 import { agedPaper, wornEdges } from "./paper.js";
-import { PRACTICE_GOAL } from "./parry.js";
+import { PRACTICE_GOAL } from "./parry.ts";
 
 const ink = "#212839",
   paper = "#fff9e7";

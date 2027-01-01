@@ -1,5 +1,5 @@
 import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./arena.js";
-import { levels, selectLevel } from "./levels.js";
+import { levels, selectLevel } from "./levels.ts";
 import Phaser from "phaser";
 import { movePlayer } from "./player/movement.js";
 import { prepareArt } from "./art.js";
@@ -7,7 +7,7 @@ import { prepareArt } from "./art.js";
 import { setupPauseMenu } from "./pause-menu.js";
 import { setupPlayPage, setupResult, showResult } from "./ui/play-page.js";
 import { DuelIntro } from "./intro.js";
-import { Professor } from "./bosses/professor.js";
+import { bosses } from "./bosses/registry.ts";
 import { Drawing } from "./drawing.js";
 import { Health, SPAWN_X, SPAWN_Y } from "./health.js";
 import { HitReaction } from "./hit.js";
@@ -19,7 +19,6 @@ const arena = !!level.boss;
 const drill = level === levels.parry;
 const course = level === levels.course;
 const { layout } = level;
-const bosses = { professor: Professor };
 const UPWARD = 270;
 const pressed = Phaser.Input.Keyboard.JustDown;
 class GamePage extends Phaser.Scene {

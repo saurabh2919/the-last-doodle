@@ -1,4 +1,4 @@
-import { levels } from "./levels.js";
+import { levels } from "./levels.ts";
 import { setupGameDialog } from "./game-dialog.js";
 
 // DOM controls stay usable while Phaser has suspended scene input and physics.

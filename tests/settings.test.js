@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readSettings, saveSettings } from "../src/settings.js";
+import { readSettings, saveSettings } from "../src/settings.ts";
 
 test("display options default to on and remember independent choices", t => {
   const storage = new Map();

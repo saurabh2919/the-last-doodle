@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DuelIntro } from "../src/intro.js";
 import { AttackScheduler } from "../src/combat/attack-scheduler.js";
-import { classroom } from "../src/bosses/classroom.js";
+import { classroom } from "../src/bosses/classroom.ts";
 
 test("a restarted countdown schedules exactly one opener at GO, even across skipped frames", () => {
   const calls = [], entrances = [];

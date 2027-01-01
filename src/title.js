@@ -1,7 +1,7 @@
-import { setupLevelLinks } from "./levels.js";
+import { setupLevelLinks } from "./levels.ts";
 import { agedPaper, wornEdges } from "./paper.js";
 import { scribble, REDRAW_FRAMES } from "./art.js";
-import { readSettings, saveSettings } from "./settings.js";
+import { readSettings, saveSettings } from "./settings.ts";
 
 setupLevelLinks();
 const paper = document.querySelector("#page").getContext("2d");
