@@ -7,6 +7,7 @@ import { paint } from "../art.js";
 // The study's local origin sits near the monocle, below the hat.
 const SCALE = 0.4;
 const RECOIL_MS = 320;
+const SCATTER_MS = 850;
 const WIDTH = 192, HEIGHT = 124, ORIGIN_X = 110, ORIGIN_Y = 80;
 
 export class Professor {
@@ -15,6 +16,7 @@ export class Professor {
     this.attacks = classroom;
     prepareClassroomAttacks(scene);
     this.defeatTaunt = "My doodles in math class lasted longer.";
+    this.victoryLine = "Full marks, Scribble. Class dismissed!";
     this.health = new BossHealth(scene, "Professor Geometry", this.attacks.maxHP);
     for (const hurt of [false, true]) {
       paint(scene, hurt ? "professorHit" : "professor", WIDTH, HEIGHT, c => {
@@ -33,6 +35,7 @@ export class Professor {
         globalThis.createSketch(c).professor(0, i / 4);
       });
     }
+    this.fragments = this.cutFragments();
     this.signal = scene.add.graphics();
     this.sprite = scene.add.image(0, 0, "professor")
       .setOrigin(ORIGIN_X / WIDTH, ORIGIN_Y / HEIGHT);
@@ -44,11 +47,16 @@ export class Professor {
     const clip = scene.make.graphics({ add: false });
     clip.fillRect(0, HUD_HEIGHT, PAGE_WIDTH, PAGE_HEIGHT - HUD_HEIGHT);
     this.entryMask = clip.createGeometryMask();
+    this.fragments.forEach(piece => piece.image.setMask(this.entryMask));
     this.parts = [this.sprite, ...this.eyes, ...this.pupils];
     this.bounds = this.sprite.getBounds();
   }
 
   reset() {
+    this.sprite.setVisible(true);
+    this.fragments.forEach(piece => piece.image.setVisible(false));
+    this.scatterTime = 0;
+    this.defeatComplete = false;
     this.signal.clear();
     this.time = 0;
     this.recoil = 0;
@@ -56,6 +64,49 @@ export class Professor {
     this.health.reset();
     this.setHurt(false);
     this.update(0, this.scene.body.center);
+  }
+
+  // Cut the cached hurt pose into triangles meeting at the monocle.
+  cutFragments() {
+    const scene = this.scene;
+    const source = scene.textures.get("professorHit").getSourceImage();
+    const rim = [[0, 0], [72, 0], [135, 0], [WIDTH, 0], [WIDTH, 74],
+      [WIDTH, HEIGHT], [121, HEIGHT], [46, HEIGHT], [0, HEIGHT], [0, 72]];
+    return rim.map(([x, y], i) => {
+      const [x2, y2] = rim[(i + 1) % rim.length];
+      const key = "geometryPiece" + i;
+      paint(scene, key, WIDTH, HEIGHT, c => {
+        c.beginPath();
+        c.moveTo(ORIGIN_X, ORIGIN_Y);
+        c.lineTo(x, y);
+        c.lineTo(x2, y2);
+        c.clip();
+        c.drawImage(source, 0, 0);
+      });
+      // Rotate each piece about its centroid as it flies out.
+      const dx = (x + x2 - 2 * ORIGIN_X) / 3;
+      const dy = (y + y2 - 2 * ORIGIN_Y) / 3;
+      const image = scene.add.image(0, 0, key).setVisible(false)
+        .setOrigin((ORIGIN_X + dx) / WIDTH, (ORIGIN_Y + dy) / HEIGHT);
+      return { image, dx, dy, spin: (i % 2 ? 1 : -1) * (2 + i / 4) };
+    });
+  }
+
+  scatter(dt) {
+    const { x, y } = this.sprite;
+    if (!this.scatterTime) {
+      this.sprite.setVisible(false);
+      this.scene.dust.explode(34, x, y);
+    }
+    this.scatterTime += dt;
+    const t = Math.min(1, this.scatterTime / SCATTER_MS);
+    this.defeatComplete = t === 1;
+    for (const { image, dx, dy, spin } of this.fragments) {
+      image.setVisible(!this.defeatComplete)
+        .setPosition(x + dx * (1 + 3 * t), y + dy * (1 + 2 * t) - 92 * t + 360 * t * t)
+        .setRotation(spin * t)
+        .setAlpha(Math.min(1, (1 - t) * 2));
+    }
   }
 
   enter(progress, target) {
@@ -137,7 +188,7 @@ export class Professor {
   }
 
   update(dt, target) {
-    if (!this.health.hp && !this.recoil) return;
+    if (!this.health.hp && !this.recoil) return this.scatter(dt);
     if (this.recoil > 0) {
       this.recoil = Math.max(0, this.recoil - dt);
       if (!this.recoil && this.health.hp) this.setHurt(false);

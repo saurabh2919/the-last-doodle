@@ -11,18 +11,18 @@ npm ci
 npm run dev
 ```
 
-Vite opens the star course. Use the links in the header to switch modes. If the browser stays closed, open the local URL printed by Vite and append one of these paths.
+Vite opens the title screen. Play Game starts the classroom duel. Practice offers the star course and parry drill. Settings saves the FPS counter and practice control guide preferences in this browser. Esc returns from either submenu. If the browser stays closed, open the local URL printed by Vite and append one of these paths.
 
 | Path | What you can play |
 | --- | --- |
 | `/play.html` | Collect three stars using jumps and dashes. |
 | `/play.html?drill=parry` | Reflect 10 pink stars with three hearts. Block or dodge striped shots. Losing all hearts restarts practice automatically. |
-| `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. After defeat, choose Retry or Practice Arena. |
-| `/index.html` | Watch the animated character and boss studies. |
+| `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Choose Play again after victory, Retry after defeat or Practice Arena after either result. |
+| `/studies.html` | Watch the animated character and boss studies. |
 
 In the classroom, Scribble draws itself at screen center and drops to the floor. On landing, the Professor descends and his name and health bar fade in. Controls unlock on GO after the countdown. Press R to replay the entrance and start a fresh duel.
 
-During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Press R to reset. This shortcut is disabled in the normal arena and production builds.
+During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Land five test hits to see the victory sequence. Press R to reset. This shortcut is disabled in the normal arena and production builds.
 
 ## Controls
 
@@ -41,7 +41,7 @@ During development, open `/play.html?arena=classroom&preview=damage` and press H
 
 The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Choose Retry or press R to start over. Practice Arena opens the parry drill.
 
-Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run.
+Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run. Use Main menu from the training header, pause menu or duel result to return to the title.
 
 Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of hazards between pink targets is 4, 5, 5, 6 and 6 from full health to 1 HP.
 
@@ -77,7 +77,7 @@ npm run build
 npm run preview
 ```
 
-Open `/play.html` on the preview server. The root page shows the art studies. To check the build manually, collect the three stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
+Open the root page on the preview server. Select Practice and choose Star course. To check the build manually, collect the three stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
 
 ## Where to edit
 
@@ -103,6 +103,8 @@ Open `/play.html` on the preview server. The root page shows the art studies. To
 | [src/attacks/bounce.js](src/attacks/bounce.js) | Single pink star, homing return and staggered blue volley |
 | [src/bosses/health.js](src/bosses/health.js) | Shared boss health and segmented bar |
 | [sketch.js](sketch.js) | Canvas helpers and professor artwork shared by the studies and game |
+| [src/title.js](src/title.js) | Title artwork and menu navigation |
+| [src/settings.js](src/settings.js) | Saved display preferences |
 | [studies.js](studies.js) | Separate Canvas art studies |
 
 Start with [How the game works](ARCHITECTURE.md) for a walkthrough of one frame and how to reuse attacks. [AGENT.md](AGENT.md) contains the project coding rules and verification checklist.

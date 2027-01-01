@@ -1,0 +1,103 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: #212839;
+  background: radial-gradient(ellipse at center, #80694f, #332b28);
+}
+main {
+  position: relative;
+  isolation: isolate;
+  width: min(96vw, 150dvh, 1250px);
+  aspect-ratio: 8/5;
+  container-type: inline-size;
+  box-shadow: 0 8px 22px #180c0899;
+}
+#page, .sketch, #hero, h1, nav, section { position: absolute; }
+#page { width: 100%; height: 100%; z-index: -1; }
+.sketch { width: 50%; right: 1.8%; top: 5%; }
+svg { position: relative; display: block; width: 100%; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .spark { animation: twinkle 4s ease-in-out infinite; }
+  use:nth-child(even) { animation: twinkle 5s 1s ease-in-out infinite; }
+}
+@keyframes twinkle {
+  0%, 80%, 100% { opacity: 1; }
+  90% { opacity: .2; }
+}
+#hero {
+  /* Map the 112 × 84 sprite to the illustration at 3.25 units per pixel. */
+  width: 75.833%;
+  top: 38.33%;
+  left: 1.25%;
+}
+h1 {
+  top: 12%;
+  left: 8%;
+  width: 42%;
+  margin: 0;
+  text-align: center;
+  font: italic bold 7.25cqw/0.9 Georgia, serif;
+  letter-spacing: -0.055em;
+  transform: rotate(-5deg);
+}
+h1 span {
+  display: block;
+  color: #c73f33;
+  font-size: 1.66em;
+  text-shadow: 0.18cqw 0.22cqw #fff7dc, 0.36cqw 0.46cqw #212839;
+}
+h1::after {
+  content: "";
+  display: block;
+  margin: 1.3cqw auto;
+  width: 89%;
+  height: 1cqw;
+  border-top: .45cqw solid;
+  border-radius: 50%;
+  transform: rotate(2deg);
+}
+nav, section {
+  left: 16%;
+  width: 29%;
+  top: 53%;
+  display: grid;
+  gap: 2.1cqw;
+  font: bold 2.15cqw "Courier New", monospace;
+}
+[hidden] { display: none; }
+button, a, label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: inherit;
+  border: .27cqw solid;
+  height: 6cqw;
+  border-radius: .55cqw;
+  box-shadow: .35cqw .45cqw;
+  background: #fff9e7;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary { background: #ffca42; }
+:is(button, a, label):hover, :is(button, a):focus-visible, label:has(:focus-visible) {
+  outline: max(1px, .22cqw) dashed;
+  outline-offset: max(4px, .92cqw);
+}
+label { justify-content: flex-start; gap: 1cqw; padding-left: 2cqw; }
+input { width: 2.3cqw; height: 2.3cqw; accent-color: #14715f; }
+small { font-size: 1.45cqw; }
+@media (max-aspect-ratio: 4/5) {
+  main { width: min(96vw, 62dvh); aspect-ratio: 2/3; }
+  h1 { width: 90%; left: 6%; top: 5%; font-size: 12cqw; }
+  h1::after { width: 72%; }
+  .sketch { width: 52%; right: 23%; top: 26%; }
+  nav, section { top: 68%; width: 62%; left: 21%; font-size: 4.5cqw; gap: 3.2cqw; }
+  button, a, label { height: 11cqw; border-width: .5cqw; box-shadow: .7cqw .8cqw; }
+  :is(button, a, label):hover, :is(button, a):focus-visible, label:has(:focus-visible) { outline-offset: 1.65cqw; }
+  input { width: 5cqw; height: 5cqw; }
+  small { font-size: 2.6cqw; }
+}

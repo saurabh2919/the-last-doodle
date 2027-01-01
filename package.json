@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --open /play.html",
+    "dev": "vite --open /",
     "build": "vite build",
     "preview": "vite preview"
   },

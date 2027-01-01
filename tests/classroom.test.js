@@ -195,3 +195,13 @@ test("early warnings shorten for all moves while the last two phases keep their 
     }
   }
 });
+
+test("a returned shot schedules no attack in damage preview or after victory", () => {
+  for (const [hp, previewHit] of [[4, true], [0, false]]) {
+    const scene = { boss: { health: { hp }, attacks: classroom }, previewHit };
+    const practice = { scene, nextShot: Infinity, nextAttack: null };
+    Practice.prototype.scheduleBoss.call(practice, 1000, "returned");
+    assert.equal(practice.nextShot, Infinity);
+    assert.equal(practice.nextAttack, null);
+  }
+});

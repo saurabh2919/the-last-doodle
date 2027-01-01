@@ -3,12 +3,12 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   base: "./",
-  build: { rollupOptions: { input: "play.html" } },
+  build: { rollupOptions: { input: ["index.html", "play.html"] } },
   // Keep the original motion studies usable via file:// as well.
   plugins: [{
     name: "include-studies",
     generateBundle() {
-      for (const fileName of ["index.html", "sketch.js", "studies.js"]) {
+      for (const fileName of ["studies.html", "sketch.js", "studies.js"]) {
         this.emitFile({ type: "asset", fileName, source: readFileSync(fileName) });
       }
     },

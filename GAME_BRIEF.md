@@ -1,13 +1,13 @@
 # The Last Doodle — game design brief
 
 **Working title** · Ink & Eraser is another candidate.  
-**Status** · Playable movement course, parry drill and first playable classroom duel. The four art studies in index.html include scripted boss combat.
+**Status** · Playable movement course, parry drill and first playable classroom duel. The four art studies in studies.html include scripted boss combat.
 
 ## Resume after context compaction
 
-**Current milestone** · Finish the classroom duel from entrance through replay. The Professor’s six attacks, combinations and HP-based warnings are playable. The entrance, countdown, defeat screen and retry choice are playable.
+**Current milestone** · The classroom duel is playable from entrance through replay. The Professor’s six attacks, combinations and HP-based warnings are playable. The entrance, countdown, defeat, victory and replay are in place.
 
-**Resume here** · Next, build the boss defeat animation and victory screen. Esc pauses both practice modes and the classroom. Follow victory with the title screen. Keep this flow reusable for later bosses.
+**Resume here** · The title screen is playable. Next, connect Play Game to level selection, then build the opening tutorial and local progress. For now Play Game opens the classroom. Practice offers both training modes. Settings saves FPS and practice control guide visibility locally.
 
 > Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the three-star course and a 10-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 3 HP or below, watch for needles followed by a ruler and for stars paired with rain or a ruler. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
 
@@ -15,9 +15,9 @@ The creator knows JavaScript and is learning game development. Explain changes u
 
 ## Local development
 
-- Use Node.js (tested with 22.23.5). Run `npm ci` on a fresh checkout, then `npm run dev` to open play.html through Vite. Run `npm run build` and `npm run preview` to test the production build.
+- Use Node.js (tested with 22.23.5). Run `npm ci` on a fresh checkout, then `npm run dev` to open the title screen through Vite. Run `npm run build` and `npm run preview` to test the production build.
 - Vite 7.3.8 and Phaser 3.90.0 with Arcade Physics and Canvas rendering at 960 × 540 for training and 960 × 600 for the classroom. src/main.js handles controls and physics. src/art.js prepares the notebook, ledges and cached animation frames.
-- Open `/play.html` for the movement course or `/play.html?drill=parry` for parry practice. Move with A/D or left/right arrows, hold Space for a higher jump, dash with Shift and restart with R. Collect three stars on the course. Tap E to parry in the drill, then left-drag to draw. The Art studies link opens `index.html`, a separate Canvas preview driven by `studies.js`. Edit `src/` for playable mechanics. Vite generates `dist/`.
+- Open `/play.html` for the movement course or `/play.html?drill=parry` for parry practice. Move with A/D or left/right arrows, hold Space for a higher jump, dash with Shift and restart with R. Collect three stars on the course. Tap E to parry in the drill, then left-drag to draw. The separate Canvas preview at `/studies.html` is driven by `studies.js` and hidden from player menus. Edit `src/` for playable mechanics. Vite generates `dist/`.
 - The training page ran at 59.3 FPS over six seconds in headless Chrome with GPU acceleration disabled on the development MacBook Air. Test again with drawing and boss attacks.
 
 ## Agreed direction
@@ -34,7 +34,7 @@ Scribble is the only playable hero. The artist crossed out a drawing and walked 
 - Use a faint second pencil contour and a limited palette. Change the accent colour and material by page while keeping the same pencil hand. Avoid vintage cartoon gloves and rubber-hose styling.
 - The playable parry draws a ring around Scribble. A loose strand reaching toward the drawing cursor remains an animation idea. Keep the silhouette free of accessories.
 - Give each boss a distinct outline. Geometry has a set square, mortarboard and ruler. Blackink has a tricorn and curling tentacles. Peekaboo has stitched ears. Six-Shades has a broad brim and star. The dragon has unfinished wings. The Great Eraser sheds crumbs.
-- Compare new designs in the Bosses tab of index.html. Use gaze() in studies.js and the shared oval() and sketch() in sketch.js for bosses. Reserve knot() for the hero. The lineup shows design studies only.
+- Compare new designs in the Bosses tab of studies.html. Use gaze() in studies.js and the shared oval() and sketch() in sketch.js for bosses. Reserve knot() for the hero. The lineup shows design studies only.
 
 ## The player’s promise
 
@@ -127,9 +127,8 @@ Only Professor Geometry is playable as an opponent. The other bosses are art stu
 
 ### Proposed next steps
 
-1. Complete the classroom duel flow described in the checkpoint above.
-2. Add a title screen with Play Game, Practice and Settings. Then add level selection, tutorial and local progress. Use the existing course and drill as the opening tutorial.
-3. Prepare a second encounter using the shared mechanics. Test its unique silhouette, warnings and collision sizes before adding more moves.
+1. Add level selection, tutorial and local progress. Use the existing course and drill as the opening tutorial.
+2. Prepare a second encounter using the shared mechanics. Test its unique silhouette, warnings and collision sizes before adding more moves.
 
 ### Ongoing playtests and optional refinements
 
@@ -186,7 +185,7 @@ Pink and blue shots have a separate wind-up of 450 ms at 5–3 HP and 500 ms at 
 
 The Professor starts with five HP. Set maxHP in src/bosses/classroom.js and supply matching entries in PHASES, RULES and WEIGHTS for every living HP value. The health bar in src/bosses/health.js draws one segment per HP. The professor raises his ruler during the hand warning. Pink marks identify the firing hand, which stays fixed for that warning. The star aims through Scribble’s horizontal position at launch except when paired with rain. Close shots can reach Scribble before bouncing. A parry earns ink immediately. The return tracks the moving professor at 780 px/s. Damage occurs only on contact.
 
-src/attacks/bounce.js checks the return in steps of at most 6 px. Professor.contact() finds the nearest visible pixel under the star using the cached normal sprite. Graphite bursts outward from that point. Recoil follows the incoming velocity for 320 ms, with crossed eyes. Five hits stop the attack cycle. At zero hearts the duel waits for a choice. Practice still redraws automatically. A dedicated victory animation remains pending.
+src/attacks/bounce.js checks the return in steps of at most 6 px. Professor.contact() finds the nearest visible pixel under the star using the cached normal sprite. Graphite bursts outward from that point. Recoil follows the incoming velocity for 320 ms, with crossed eyes. Five hits stop the attack cycle. At zero hearts the duel waits for a choice. Practice still redraws automatically. After the last recoil the Professor breaks into ten triangular pieces that tumble and fade over 850 ms with a burst of graphite. Scribble lands while parrying and drawing are disabled. The shared result note reads “Victory!” and “Full marks, Scribble. Class dismissed!” Play again or R starts a fresh entrance. Practice Arena opens the drill.
 
 During triangle rain, src/attacks/rain.js marks ten of twelve 80 px lanes with striped triangles and dotted paths. Two unmarked lanes form the gap. When the warning starts, the game rounds the target gap center to the nearest lane boundary (up to 40 px either way). Its distance exceeds a single tapped dash. Run and dash toward the opening or draw a roof. At five HP it opens toward the middle. At lower HP either side can open if both fit. The gap stays fixed for the wave.
 

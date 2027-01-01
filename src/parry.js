@@ -132,7 +132,7 @@ export class Practice {
 
   scheduleBoss(now, outcome) {
     const { attacks, health } = this.scene.boss;
-    if (!health.hp) return;
+    if (!health.hp || this.scene.previewHit) return;
     const linked = outcome === "dodge" && this.pickAttack.afterDodge?.(health.hp);
     const next = linked || this.pickAttack(health.hp);
     this.nextAttack = next;
@@ -277,7 +277,8 @@ export class Practice {
           this.scheduleBoss(now, this.returning ? "returned" : "dodge");
         } else this.nextShot = now + 500;
         if (this.striped) this.feedback.setText("Dodged!");
-        if (boss) this.feedback.setText(boss.health.hp ? "" : "Page complete!");
+        if (boss) this.feedback.setText("");
+        if (boss && !boss.health.hp) return;
       } else {
         this.trail.lineStyle(4, this.returning ? impacts[this.flash].color : this.striped ? 0x212839 : this.attack?.style.color ?? 0xed5891, 0.7)
           .lineBetween(ball.x, ball.y, ball.x - 48*this.vx, ball.y - 48*this.vy);

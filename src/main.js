@@ -1,4 +1,5 @@
 import { WIDTH, HEIGHT, FLOOR, HUD_HEIGHT } from "./arena.js";
+import { readSettings } from "./settings.js";
 import Phaser from "phaser";
 import { prepareArt, ledges, RUN_DISTANCE, RUN_FRAMES } from "./art.js";
 
@@ -15,29 +16,47 @@ const params = new URLSearchParams(location.search);
 const arena = params.get("arena") === "classroom";
 const drill = !arena && params.get("drill") === "parry";
 const course = !arena && !drill;
-const layout = arena ? [[0, FLOOR, WIDTH]] : course ? ledges : ledges.slice(0, 1);
+const layout = arena
+  ? [[0, FLOOR, WIDTH]]
+  : course
+    ? ledges
+    : ledges.slice(0, 1);
 if (arena) document.body.classList.add("duel");
+else document.title = "The Last Doodle · Training";
 const UPWARD = 270;
 const pressed = Phaser.Input.Keyboard.JustDown;
 class GamePage extends Phaser.Scene {
   create() {
     this.pausedMs = 0;
+    const settings = readSettings();
+    this.fpsLabel = document.querySelector("#fps");
+    this.fpsLabel.hidden = !settings.fps;
+    document.querySelector("footer section").hidden = !settings.hints;
     prepareArt(this, { layout, arena, drill });
     document.querySelector("#course").hidden = course;
     document.querySelector("#mode").hidden = drill;
     document.querySelector("#arena").hidden = arena;
     if (arena) {
-      this.defeat = setupGameDialog("#defeat", event => {
+      this.result = setupGameDialog("#duel-result", (event) => {
         if (event.code === "KeyR" && !event.repeat) this.resetRun();
       });
-      this.defeat.oncancel = event => event.preventDefault();
-      this.defeat.querySelector("#retry").onclick = () => this.resetRun();
+      this.result.oncancel = (event) => event.preventDefault();
+      this.result.querySelector("#retry").onclick = () => this.resetRun();
       this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT);
       document.title = "The Last Doodle · Forgotten Classroom";
-      document.querySelector("#game").setAttribute("aria-label",
-        "Press Escape to pause. Parry pink stars with E. Dash clear of the blue X volley. Shields cannot stop it. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.");
+      document
+        .querySelector("#game")
+        .setAttribute(
+          "aria-label",
+          "Press Escape to pause. Parry pink stars with E. Dash clear of the blue X volley. Shields cannot stop it. Dodge striped triangles or draw a roof. Jump the ruler. Dodge or shield against needles. Parry the pink polygon corners. Land five returns to win.",
+        );
     } else if (drill) {
-      document.querySelector("#game").setAttribute("aria-label", `Tap E just before contact to reflect ${PRACTICE_GOAL} pink stars. Drag to draw shields against stripes. Horizontal lines are platforms.`);
+      document
+        .querySelector("#game")
+        .setAttribute(
+          "aria-label",
+          `Tap E just before contact to reflect ${PRACTICE_GOAL} pink stars. Drag to draw shields against stripes. Horizontal lines are platforms.`,
+        );
     }
     this.add.image(0, 0, "page").setOrigin(0).setDepth(-2);
     if (arena) this.boss = new Professor(this);
@@ -85,7 +104,10 @@ class GamePage extends Phaser.Scene {
     this.practice = new Practice(this, drill);
     if (!course) {
       this.health = new Health(this);
-      this.drawing = new Drawing(this, this.previewHit ? "Press R to refill ink." : undefined);
+      this.drawing = new Drawing(
+        this,
+        this.previewHit ? "Press R to refill ink." : undefined,
+      );
       document.querySelector("#draw").hidden = false;
     }
     if (arena && !this.previewHit) this.intro = new DuelIntro(this);
@@ -93,6 +115,9 @@ class GamePage extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E");
     document.querySelector("#reset").onclick = () => this.resetRun();
     this.resetRun();
+    this.events.once(Phaser.Scenes.Events.RENDER, () => {
+      document.body.classList.remove("loading");
+    });
   }
   impactDust(count, x, y, angle) {
     // Phaser samples the angle at emission. Restore normal foot dust afterwards.
@@ -101,9 +126,13 @@ class GamePage extends Phaser.Scene {
     this.dustDirection = UPWARD;
   }
   resetRun() {
-    if (this.defeat?.open) this.defeat.close();
+    if (this.result?.open) this.result.close();
     if (this.intro) this.body.reset(WIDTH / 2, HEIGHT / 2);
-    else this.body.reset(drill ? SPAWN_X : 120, arena ? FLOOR - this.body.halfHeight : SPAWN_Y);
+    else
+      this.body.reset(
+        drill ? SPAWN_X : 120,
+        arena ? FLOOR - this.body.halfHeight : SPAWN_Y,
+      );
     this.hint.setText("");
     this.boss?.reset();
     this.drawing?.reset();
@@ -125,6 +154,20 @@ class GamePage extends Phaser.Scene {
       this.intro.reset();
     }
   }
+  showResult(won) {
+    const menu = this.result;
+    menu.classList.toggle("won", won);
+    menu
+      .querySelector("#result")
+      .setAttribute("aria-label", won ? "Victory!" : "Erased!");
+    menu.querySelector("#result-message").textContent = won
+      ? this.boss.victoryLine
+      : this.boss.defeatTaunt;
+    menu.querySelector("#retry").textContent = won
+      ? "R · Play again"
+      : "R · Retry";
+    menu.showModal();
+  }
   get playTime() {
     return this.time.now - this.pausedMs;
   }
@@ -136,28 +179,28 @@ class GamePage extends Phaser.Scene {
     const ground = b.blocked.down || b.touching.down;
     this.intro?.update(now, ground);
     const entering = this.intro?.active;
-    if (entering) {
+    const won = this.boss?.health.hp === 0;
+    if (this.result?.open) return;
+    if (entering || won) {
       pressed(k.SPACE);
       pressed(k.SHIFT);
       pressed(k.E);
-      if (this.intro.drawing) return;
+      if (this.intro?.drawing) return;
     }
     // Let the usual fall, landing squash and graphite dust play before GO.
-    const dir = entering ? 0 :
-      Number(k.D.isDown || k.RIGHT.isDown) -
-      Number(k.A.isDown || k.LEFT.isDown);
+    const dir =
+      entering || won
+        ? 0
+        : Number(k.D.isDown || k.RIGHT.isDown) -
+          Number(k.A.isDown || k.LEFT.isDown);
     this.hit.tick(now, ground);
     if (this.health?.hp === 0) {
       // Discard taps during the animation so they don't fire on respawn.
       pressed(k.SPACE);
       pressed(k.SHIFT);
       pressed(k.E);
-      if (this.defeat?.open) return;
       this.health.animate(now);
-      if (this.defeat && this.health.readyForRetry(now)) {
-        this.defeat.querySelector("#taunt").textContent = this.boss.defeatTaunt;
-        this.defeat.showModal();
-      }
+      if (this.result && this.health.readyForRetry(now)) this.showResult(false);
       return;
     }
     if (ground) {
@@ -204,12 +247,18 @@ class GamePage extends Phaser.Scene {
     else if (airborne) pose = "air0";
     else if (running) {
       this.runDistance = (this.runDistance + forwardTravel) % RUN_DISTANCE;
-      const frame = Math.round(this.runDistance / RUN_DISTANCE * RUN_FRAMES);
+      const frame = Math.round((this.runDistance / RUN_DISTANCE) * RUN_FRAMES);
       pose = "run" + (frame % RUN_FRAMES);
     } else {
       pose = "idle" + (Math.floor(now / 155) % 8);
     }
-    const stretch = dash ? 0.58 : airborne ? 1.13 : now < this.landEnd ? 0.8 : 1;
+    const stretch = dash
+      ? 0.58
+      : airborne
+        ? 1.13
+        : now < this.landEnd
+          ? 0.8
+          : 1;
     this.sprite
       .setPosition(b.center.x, b.bottom)
       .setTexture(pose)
@@ -220,25 +269,42 @@ class GamePage extends Phaser.Scene {
       this.dust.explode(2, b.center.x - this.facing * 15, b.bottom);
       this.lastDust = now;
     }
-    if (this.previewHit && pressed(this.previewHit) && this.boss.health.hp &&
-        !this.boss.recoil && !this.practice.ball.visible) {
+    if (
+      this.previewHit &&
+      pressed(this.previewHit) &&
+      this.boss.health.hp &&
+      !this.boss.recoil &&
+      !this.practice.ball.visible
+    ) {
       this.practice.ball.setPosition(b.center.x, b.center.y).setVisible(true);
       this.practice.flash = "parry";
       this.practice.returning = true;
     }
     this.boss?.update(dt, b.center);
+    if (won) {
+      if (this.boss.defeatComplete) this.showResult(true);
+      return;
+    }
     this.drawing?.update(now);
     this.practice.update(now, dt, pressed(k.E) && !stunned);
     this.hit.animate(now);
     if (course) this.updateStars(now, b);
     if (arena) {
       this.counter.setText(`INK ${this.practice.ink}%`);
-      this.hint.setText(!this.boss.health.hp ? "R · Play again"
-        : this.drawing.message || (this.previewHit ? "H · Test hit     R · Reset" : ""));
+      if (!this.boss.health.hp) {
+        // Let Scribble land while the final hit plays out.
+        this.dashEnd = this.jumpUntil = 0;
+        this.drawing.reset();
+        this.hint.setText("");
+      } else {
+        this.hint.setText(
+          this.drawing.message ||
+            (this.previewHit ? "H · Test hit     R · Reset" : ""),
+        );
+      }
     }
-    if (now >= this.nextSample) {
-      document.querySelector("#fps").textContent =
-        Math.round(this.game.loop.actualFps) + " FPS";
+    if (!this.fpsLabel.hidden && now >= this.nextSample) {
+      this.fpsLabel.textContent = Math.round(this.game.loop.actualFps) + " FPS";
       this.nextSample = now + 500;
     }
   }

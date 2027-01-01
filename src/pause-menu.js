@@ -11,7 +11,7 @@ export function setupPauseMenu(scene, drill) {
   menu.querySelector("#current-mode").textContent = scene.boss ? "Boss arena" : drill ? "Parry practice" : "Star course";
 
   function open() {
-    if (menu.open || scene.defeat?.open || (scene.boss && !scene.health.hp)) return;
+    if (menu.open || scene.result?.open || (scene.boss && (!scene.health.hp || !scene.boss.health.hp))) return;
     scene.drawing?.cancel();
     scene.sys.pause();
     menu.showModal();
@@ -44,7 +44,7 @@ export function setupPauseMenu(scene, drill) {
   }
   pause.onclick = open;
   function onKey(event) {
-    if (event.key !== "Escape" || scene.defeat?.open) return;
+    if (event.key !== "Escape" || scene.result?.open) return;
     // Prevent the same Esc from immediately dismissing a newly opened dialog.
     event.preventDefault();
     if (event.repeat) return;

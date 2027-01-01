@@ -1,13 +1,15 @@
 import { HUD_HEIGHT, FLOOR } from "./arena.js";
 
-const LIFETIME = 3000, FADE = 650, PIXELS_PER_INK = 4;
-const SNAP = Math.tan(10 * Math.PI / 180);
+const LIFETIME = 3000,
+  FADE = 650,
+  PIXELS_PER_INK = 4;
+const SNAP = Math.tan((10 * Math.PI) / 180);
 const MIN_LENGTH = 8;
-
 
 // Measure along the stroke in pixels. Cut out the interval inside each character.
 function clearSpans(x, y, ux, uy, length, body, from = 0) {
-  let enter = from, exit = length;
+  let enter = from,
+    exit = length;
   const whole = [[from, length]];
   for (const [origin, direction, min, max] of [
     [x, ux, body.left - 5, body.right + 5],
@@ -17,40 +19,55 @@ function clearSpans(x, y, ux, uy, length, body, from = 0) {
       if (origin < min || origin > max) return whole;
       continue;
     }
-    const a = (min - origin) / direction, b = (max - origin) / direction;
+    const a = (min - origin) / direction,
+      b = (max - origin) / direction;
     enter = Math.max(enter, Math.min(a, b));
     exit = Math.min(exit, Math.max(a, b));
   }
-  return enter < exit ? [[from, enter], [exit, length]] : whole;
+  return enter < exit
+    ? [
+        [from, enter],
+        [exit, length],
+      ]
+    : whole;
 }
 
 function plan(start, pointer, scene) {
   const ink = scene.practice.ink;
   const { x, y } = start;
   const dx = pointer.x - x;
-  let dy = Math.max(scene.drawing.top, Math.min(scene.drawing.bottom, pointer.y)) - y;
+  let dy =
+    Math.max(scene.drawing.top, Math.min(scene.drawing.bottom, pointer.y)) - y;
   if (Math.abs(dy) <= Math.abs(dx) * SNAP) dy = 0;
   const length = Math.hypot(dx, dy);
   const parts = [];
   let used = 0;
   if (length >= MIN_LENGTH) {
-    const ux = dx / length, uy = dy / length;
+    const ux = dx / length,
+      uy = dy / length;
     let spans = clearSpans(x, y, ux, uy, length, scene.body);
     if (scene.boss) {
       spans = spans.flatMap(([a, b]) =>
-        clearSpans(x, y, ux, uy, b, scene.boss.bounds, a));
+        clearSpans(x, y, ux, uy, b, scene.boss.bounds, a),
+      );
     }
     for (const [a, b] of spans) {
       const size = Math.min(b - a, ink * PIXELS_PER_INK - used);
       if (size < MIN_LENGTH) continue;
       parts.push({
-        x: x + ux * a, y: y + uy * a,
-        dx: ux * size, dy: uy * size,
+        x: x + ux * a,
+        y: y + uy * a,
+        dx: ux * size,
+        dy: uy * size,
       });
       used += size;
     }
   }
-  return { parts, cost: Math.ceil(used / PIXELS_PER_INK), horizontal: dy === 0 };
+  return {
+    parts,
+    cost: Math.ceil(used / PIXELS_PER_INK),
+    horizontal: dy === 0,
+  };
 }
 
 function stroke(g, { x, y, dx, dy }) {
@@ -62,7 +79,10 @@ function stroke(g, { x, y, dx, dy }) {
     g.beginPath().moveTo(x, y);
     for (let i = 6; i < length; i += 6) {
       const offset = side * (2.6 + Math.sin(i * 0.7 + side));
-      g.lineTo(x + (i * dx - offset * dy) / length, y + (i * dy + offset * dx) / length);
+      g.lineTo(
+        x + (i * dx - offset * dy) / length,
+        y + (i * dy + offset * dx) / length,
+      );
     }
     g.lineTo(x + dx, y + dy).strokePath();
   }
@@ -83,11 +103,17 @@ export class Drawing {
     this.bottom = scene.boss ? FLOOR - 8 : 464;
     this.lines = [];
     this.preview = scene.add.graphics().setAlpha(0.48);
-    scene.input.on("pointerdown", p => {
-      if (!scene.intro?.active && p.button === 0 && p.y >= this.top && p.y <= this.bottom && scene.health.hp)
+    scene.input.on("pointerdown", (p) => {
+      if (scene.intro?.active || scene.boss?.health.hp === 0) return;
+      if (
+        p.button === 0 &&
+        p.y >= this.top &&
+        p.y <= this.bottom &&
+        scene.health.hp
+      )
         this.start = { x: p.x, y: p.y, id: p.id };
     });
-    scene.input.on("pointerup", p => {
+    scene.input.on("pointerup", (p) => {
       if (this.start?.id !== p.id || p.button !== 0) return;
       if (scene.health.hp) {
         const { parts, cost } = plan(this.start, p, scene);
@@ -99,7 +125,9 @@ export class Drawing {
     scene.input.on("pointerupoutside", () => this.cancel());
     scene.input.on("gameout", () => this.cancel());
     scene.game.events.on("blur", this.cancel, this);
-    scene.events.once("shutdown", () => scene.game.events.off("blur", this.cancel, this));
+    scene.events.once("shutdown", () =>
+      scene.game.events.off("blur", this.cancel, this),
+    );
   }
 
   cancel() {
@@ -120,14 +148,19 @@ export class Drawing {
       const sides = zone.body.checkCollision;
       sides.left = sides.right = sides.down = false;
       line.zone = zone;
-      line.collider = s.physics.add.collider(s.player, zone, null, () =>
-        s.body.velocity.y >= 0 && s.body.prev.y + s.body.height <= y + 0.5);
+      line.collider = s.physics.add.collider(
+        s.player,
+        zone,
+        null,
+        () =>
+          s.body.velocity.y >= 0 && s.body.prev.y + s.body.height <= y + 0.5,
+      );
     }
     this.lines.push(line);
   }
 
   update(now) {
-    this.lines = this.lines.filter(line => {
+    this.lines = this.lines.filter((line) => {
       if (now >= line.expires) {
         line.collider?.destroy();
         line.zone?.destroy();
@@ -140,12 +173,22 @@ export class Drawing {
     if (!this.start) return;
     const s = this.scene;
     const ink = s.practice.ink;
-    const { parts, cost, horizontal } = plan(this.start, s.input.activePointer, s);
+    const { parts, cost, horizontal } = plan(
+      this.start,
+      s.input.activePointer,
+      s,
+    );
     this.preview.clear();
     for (const part of parts) stroke(this.preview, part);
-    this.message = ink * PIXELS_PER_INK < MIN_LENGTH ? this.emptyHint
-      : !cost ? "Drag in open space to draw."
-      : (horizontal ? "Platform + shield" : "Shield only") + "   /   " + cost + "% ink";
+    this.message =
+      ink * PIXELS_PER_INK < MIN_LENGTH
+        ? this.emptyHint
+        : !cost
+          ? "Drag in open space to draw."
+          : (horizontal ? "Platform + shield" : "Shield only") +
+            "   /   " +
+            cost +
+            "% ink";
   }
 
   reset() {
@@ -157,7 +200,8 @@ export class Drawing {
     for (const { x, y, dx, dy } of this.lines) {
       const t = ((ball.x - x) * dx + (ball.y - y) * dy) / (dx * dx + dy * dy);
       const fraction = Math.max(0, Math.min(1, t));
-      const px = x + dx * fraction, py = y + dy * fraction;
+      const px = x + dx * fraction,
+        py = y + dy * fraction;
       if (Math.hypot(ball.x - px, ball.y - py) <= radius + 2) {
         this.scene.dust.explode(18, px, py);
         return true;

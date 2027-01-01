@@ -1,6 +1,12 @@
 # Working on The Last Doodle
 
-Read [README.md](README.md) for setup, [GAME_BRIEF.md](GAME_BRIEF.md) for the current design and plans, and [ARCHITECTURE.md](ARCHITECTURE.md) for the flow of a frame. Check the relevant source and existing diff before editing. User instructions and deliberate design changes take priority over these project conventions.
+## Before making any changes
+
+1. Read [README.md](README.md) for setup and controls, [GAME_BRIEF.md](GAME_BRIEF.md) for design decisions and the current milestone, and [ARCHITECTURE.md](ARCHITECTURE.md) for module responsibilities and the game loop.
+2. Check the “Resume after context compaction” section and any additional documentation relevant to the task. Distinguish implemented features from proposals.
+3. Inspect the relevant source and existing diff before editing. Preserve unrelated work.
+
+User instructions and deliberate design changes take priority over these project conventions.
 
 ## Keep track of the main milestone
 

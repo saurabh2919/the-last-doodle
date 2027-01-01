@@ -1,122 +1,69 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>The Last Doodle · Motion studies</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #e9dfcb;
-      color: #222939;
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      font:
-        16px Georgia,
-        serif;
-      padding: 3vw;
-    }
-    main {
-      width: min(1080px, 100%);
-      background: #fffae9;
-      border: 2px solid;
-      border-radius: 6px;
-      box-shadow: 5px 6px #232939;
-    }
-    header,
-    footer,
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    header,
-    footer {
-      justify-content: space-between;
-      padding: 18px 4%;
-    }
-    h1 {
-      font: bold italic clamp(24px, 4vw, 48px) Georgia;
-      margin: 0;
-      letter-spacing: -0.05em;
-    }
-    h1 span {
-      color: #c73f33;
-    }
-    small,
-    button {
-      font:
-        bold 14px "Courier New",
-        monospace;
-    }
-    small {
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      border-block: 2px solid;
-    }
-    button {
-      cursor: pointer;
-      background: none;
-      color: inherit;
-      border: 2px solid;
-      border-radius: 5px;
-      padding: 10px 15px;
-    }
-    button:hover {
-      background: #ffe499;
-    }
-    button[aria-pressed="true"] {
-      background: #ffca47;
-      box-shadow: 2px 3px #222939;
-    }
-    p {
-      flex-basis: 100%;
-      margin: 6px 0;
-      font-size: clamp(16px, 2vw, 21px);
-      line-height: 1.4;
-    }
-    @media (max-width: 650px) {
-      button {
-        padding: 8px;
-        font-size: 12px;
-      }
-      nav {
-        gap: 6px;
-      }
-      small {
-        font-size: 11px;
-      }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Last Doodle</title>
+  <link rel="stylesheet" href="./src/title.css">
   <main>
-    <header>
-      <h1>The Last <span>Doodle</span></h1>
-      <small>01 / The Forgotten Classroom</small>
-    </header>
-    <canvas
-      width="2200"
-      height="1000"
-      aria-label="Living Scribble and the bosses of the sketchbook."
-    ></canvas>
-    <footer>
-      <nav aria-label="Animation studies">
-        <button>01 Cast</button><button>02 Parry</button
-        ><button>03 Shield</button>
-        <button>04 Bosses</button>
-      </nav>
-      <a href="play.html" style="color:inherit">Play training</a>
-      <button id="pause">Pause</button>
-      <p aria-live="polite"></p>
-    </footer>
+    <canvas id="page" width="1920" height="1200" aria-hidden="true"></canvas>
+    <h1>The Last <span>Doodle</span></h1>
+    <div class="sketch" aria-hidden="true">
+      <canvas id="hero" width="672" height="504"></canvas>
+      <svg viewBox="0 0 480 540" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-17 92C101 8 119 125 177 101S181 24 153 64S196 151 287 95Q310 80 326 82" stroke-dasharray="6 6" stroke-width="2.5" opacity=".75"/>
+        <path fill="#95cfc1" d="M311 53L400 34L357 93L342 78L325 84L329 68Z"/>
+        <path fill="#fff9e7" d="M329 68L400 34L337 73L325 84Z"/>
+        <path d="M337 73L342 78M396 23l2-10m8 11 7-12m0 17 10-6"/>
+        <g fill="#ffca42">
+          <path d="M64 211l8 15 16 1-12 12 4 17-16-8-15 8 3-17-12-11 17-3Z"/>
+          <path d="M370 318l8 15 17 4-13 11 2 17-15-9-16 7 4-17-12-13 18-1Z"/>
+          <path d="M48 374l4 7 7 2-6 5 1 8-7-4-7 3 2-8-5-6 8-1Z" stroke-width="2"/>
+        </g>
+        <g fill="#fff9e7" stroke-width="2.3">
+          <path id="glint" class="spark" d="M0 -12Q2 -2 10 0Q2 2 0 12Q-2 2 -10 0Q-2 -2 0 -12Z" transform="translate(141 214)"/>
+          <use href="#glint" x="131" y="-55"/>
+          <use href="#glint" x="-112" y="81"/>
+          <use href="#glint" x="194" y="176"/>
+          <use href="#glint" x="243" y="63"/>
+        </g>
+        <path d="M95 187l-13-5m24-7-14-16m25 8-6-18M312 296l17-20m-11 31 21-9m-19 20 15-1M86 449l-13-6m24-5-14-14m205 14 10-15m0 22 14-10m-6 21 11-4" stroke-width="4"/>
+        <!-- Graphite ground and a small stack of exercise books -->
+        <g opacity=".42" stroke-width="1.7">
+          <path d="M75 475Q167 468 304 473M88 479Q202 469 292 478M104 472L272 476M122 481L288 471"/>
+          <path d="M383 488l-14 9q-8 7 0 15l69 5 21-11q-7-7 0-14l-10-1M369 497l68 5 22-10M437 502q-6 6 1 15M441 507l11-6M368 502l24 2m15 2 26 1M394 503l-1 21 7-6 6 7v-21Z"/>
+          <path d="M384 493q-9-8-2-17l23-10 51 6-16 10-58-6m58 6q-4 6 0 15l-56-4m56 4 16-11q-5-6 0-14M391 481l40 4m-14 4 15 1M356 514l33 3m22 2 40 1"/>
+        </g>
+        <g id="pencil" transform="translate(267 248)">
+          <path id="strand" d="M-38 25Q13 13 0 0C-93 -32-5 -72-10 -46S-90 -66-30 -78"/>
+          <g transform="rotate(-40)">
+            <path fill="#f08881" d="M145-21H170Q190-21 190 0T170 21H145Z"/>
+            <path fill="#ffca42" d="M0 0L46-21H147V21H46Z"/>
+            <path fill="#efa435" d="M45 8H146V20H46Z" stroke="none"/>
+            <path d="M46-8H145M46 8H145" stroke-width="2"/>
+            <path fill="#ffe1ad" d="M0 0L46-21Q39-12 46-8Q39 0 46 8Q39 13 46 21Z"/>
+            <path fill="currentColor" d="M0 0L17-8Q21 0 17 8Z"/>
+            <path fill="#9dd4c6" d="M141-22H158V22H141Z"/>
+            <path d="M147-21V21" stroke-width="2"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <nav id="home" aria-label="Main menu">
+      <a href="./play.html?arena=classroom" class="primary">Play Game</a>
+      <button data-open="practice">Practice</button>
+      <button data-open="settings">Settings</button>
+    </nav>
+    <nav id="practice" aria-label="Practice" hidden>
+      <a href="./play.html" class="primary">Star course</a>
+      <a href="./play.html?drill=parry">Parry practice</a>
+      <button data-open="home">Back</button>
+    </nav>
+    <section id="settings" aria-label="Settings" hidden>
+      <label><input type="checkbox" id="fps"> Show FPS</label>
+      <label><input type="checkbox" id="hints"> Practice controls</label>
+      <button data-open="home">Back</button>
+      <small role="status"></small>
+    </section>
   </main>
-  <script src="sketch.js"></script>
-  <script src="studies.js"></script>
+  <script type="module" src="./src/title.js"></script>
 </html>

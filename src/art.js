@@ -125,7 +125,7 @@ const LEAN = 0.19;
 
 export const REDRAW_FRAMES = 16;
 
-function scribble(c, i, pose) {
+export function scribble(c, i, pose, looseEnd = true) {
   const amount = pose === "redraw" ? (i + 1) / REDRAW_FRAMES : 1;
   c.translate(56, 79);
   const running = pose === "run";
@@ -152,12 +152,12 @@ function scribble(c, i, pose) {
   const bob = running ? 2 * Math.cos(2 * phase) : Math.sin(phase) * 2;
   c.translate(Math.sin(lean) * 38, -38 + bob);
   c.rotate(lean);
-  if (amount < 1) {
+  if (looseEnd && amount < 1) {
     // The loose end winds back into the knot as the drawing fills in.
     const tip = 43 - 80 * amount;
     line(c, `M${tip} 23 Q-46 29 -26 -6 T24 0`, 1.6);
-  } else {
-    line(
+  } else if (amount === 1) {
+    if (looseEnd) line(
       c,
       "M-19 -4 C-56 -32 -33 26 -17 2 Q-48 -9 -51 -28 M-29 1 Q-46 6 -53 -11",
       1.6,

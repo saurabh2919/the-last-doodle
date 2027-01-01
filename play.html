@@ -2,7 +2,7 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>The Last Doodle · Training</title>
+  <title>The Last Doodle</title>
   <style>
     * {
       box-sizing: border-box;
@@ -35,6 +35,7 @@
       align-items: center;
       flex-wrap: wrap;
     }
+    footer section[hidden] { display: none; }
     header,
     footer {
       justify-content: space-between;
@@ -78,8 +79,23 @@
     footer {
       line-height: 2;
     }
-    .duel, .duel main:fullscreen {
+    /* Keep the training controls out of the first paint while Phaser loads. */
+    .loading main {
+      visibility: hidden;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.loading) main {
+        animation: reveal 220ms ease-out;
+      }
+      @keyframes reveal {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    }
+    .loading, .duel, .duel main:fullscreen {
       background: radial-gradient(ellipse at center, #655340, #332b28);
+    }
+    .duel, .duel main:fullscreen {
       padding: 0;
       min-height: 100dvh;
       display: grid;
@@ -175,6 +191,7 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+    #duel-result.won .loss, #duel-result:not(.won) .win { display: none; }
     dialog section {
       justify-content: center;
       gap: 1.8em;
@@ -191,10 +208,21 @@
       box-shadow: 2px 3px;
       text-decoration: none;
     }
+    dialog a.home {
+      display: inline-block;
+      margin-top: 1.5em;
+      width: auto;
+      min-height: 0;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      background: none;
+      text-decoration: underline;
+    }
     dialog a {
       background: #fff9e7;
     }
-    #taunt {
+    #result-message {
       font-size: 0.9em;
       padding-inline: 1em;
       text-wrap: balance;
@@ -209,11 +237,12 @@
       outline-offset: 5px;
     }
   </style>
+  <body class="loading">
   <main>
     <header>
       <h1>The Last <span>Doodle</span></h1>
       <section>
-        <a href="./index.html">Art studies</a
+        <a href="./index.html">Main menu</a
         ><a id="course" href="./play.html" hidden>Star course</a
         ><a id="mode" href="./play.html?drill=parry">Parry practice</a
         ><a id="arena" href="./play.html?arena=classroom">Boss arena</a
@@ -229,25 +258,36 @@
     ></div>
     <button id="arena-pause" aria-label="Pause" title="Pause (Esc)"></button>
     </div>
-    <dialog id="defeat" aria-labelledby="result" aria-describedby="taunt">
+    <dialog id="duel-result" aria-labelledby="result" aria-describedby="result-message">
       <h2 id="result" aria-label="Erased!">
         <svg viewBox="0 0 340 102" aria-hidden="true">
-          <path id="erased" stroke-width="8" d="M49 15 L17 17 L12 75 L45 72 M16 45 L40 43
+          <path class="loss" id="erased" stroke-width="8" d="M49 15 L17 17 L12 75 L45 72 M16 45 L40 43
             M60 74 L65 16 C112 5 113 45 63 46 L98 74
             M108 73 L133 14 L148 74 M118 52 L143 51
             M199 20 C170 -2 144 36 178 43 C219 51 190 91 162 68
             M251 15 L218 17 L213 74 L246 72 M217 44 L239 43
             M262 74 L268 15 C318 9 311 76 262 74
             M328 12 L320 51 M317 70 L316 74"/>
-          <use href="#erased" transform="translate(3 -2)" stroke-width="1.5"/>
-          <path d="M12 94 Q167 81 327 88 M43 97 L301 89" stroke="#c73f33" stroke-width="3"/>
+          <use class="loss" href="#erased" transform="translate(3 -2)" stroke-width="1.5"/>
+          <path class="loss" d="M12 94 Q167 81 327 88 M43 97 L301 89" stroke="#c73f33" stroke-width="3"/>
+          <path class="win" id="victory" stroke-width="8" d="M12 15 L24 74 L51 14
+            M66 16 L60 74
+            M115 20 C82 -5 56 90 108 70
+            M126 18 L163 15 M145 17 L139 74
+            M192 15 C165 11 155 75 183 74 C209 76 220 16 192 15
+            M219 74 L225 16 C266 8 264 46 223 46 L250 74
+            M266 16 L282 44 L305 14 M282 44 L277 74
+            M328 12 L320 51 M317 70 L316 74"/>
+          <use class="win" href="#victory" transform="translate(3 -2)" stroke-width="1.5"/>
+          <path class="win" d="M12 94 Q167 81 327 88 M43 97 L301 89" stroke="#14715f" stroke-width="3"/>
         </svg>
       </h2>
-      <p id="taunt"></p>
+      <p id="result-message"></p>
       <section>
         <a href="./play.html?drill=parry">Practice Arena</a>
         <button id="retry" autofocus>R · Retry</button>
       </section>
+      <a class="home" href="./index.html">Main menu</a>
     </dialog>
     <dialog id="pause-menu" aria-labelledby="paused" aria-describedby="current-mode">
       <h2 id="paused" aria-label="Paused">
@@ -267,6 +307,7 @@
         <a id="switch-mode"></a>
         <button id="resume" autofocus>Esc · Resume</button>
       </section>
+      <a class="home" href="./index.html">Main menu</a>
     </dialog>
     <footer>
       <section>
@@ -278,4 +319,5 @@
     </footer>
   </main>
   <script type="module" src="./src/main.js"></script>
+  </body>
 </html>

@@ -2,15 +2,21 @@
 
 The project groups code by gameplay responsibility. If you know Angular or Nest, think of the scene as the place that creates and connects the parts of a feature. Phaser calls the scene repeatedly while the game runs. The objects it created remember what happened on earlier frames.
 
+## Title screen
+
+Vite builds index.html for the title and play.html for Phaser. [Title](src/title.js) draws the notebook once with the shared paper helpers. animateCover moves the SVG pencil while the canvas reuses the redraw and idle poses from src/art.js. The cover supplies its own strand at the pencil tip. Reduced motion shows a static finished drawing. Practice and Settings switch panels on the title page. [Settings](src/settings.js) stores the two display choices in localStorage. GamePage.create reads them once per run of the page. The standalone studies remain at studies.html.
+
+After the drawing finishes, the pencil stays still while Scribble blinks. On navigation, play.html hides the shared layout until the first Phaser scene render. GamePage.create registers a one-time listener that reveals the selected mode with a 220 ms fade. Reduced motion skips the fade.
+
 ## Follow one frame
 
 1. **Create once.** In [src/main.js](src/main.js), GamePage.create prepares textures, chooses the mode and creates the player, floor, boss when present, and gameplay systems. The invisible Arcade body is the source of the player's position. A separate sprite draws Scribble.
 2. **Read input and move.** GamePage.update reads keys, handles stun and ground contact, and sets velocity. The sprite can lean and squash without changing the body. A held key drives movement. A fresh press starts actions like a parry.
 3. **Advance combat.** The boss updates its pose. Drawing updates strokes. [Practice.update](src/parry.js) calls Parry.prepare to get the active reach, advances the current attack and calls Parry.resolve to apply the contact rules. A parry starts a return and earns ink. The boss loses health when the return actually reaches it.
 4. **Show the result.** HitReaction handles knockback and protection. Health handles death. The scene updates the HUD. Phaser renders the objects at their current positions.
-5. **Retry.** GamePage.resetRun resets existing objects. The drill restarts automatically after death. At the point the drill starts redrawing, Health.readyForRetry lets GamePage show the defeat dialog in play.html. Each boss supplies its own defeatTaunt for the note. The dialog keeps keyboard focus on the choices. Retry and R both call resetRun, which closes the dialog and replays the entrance. Practice Arena links to the drill.
+5. **Retry.** GamePage.resetRun resets existing objects. The drill restarts automatically after death. At the point the drill starts redrawing, Health.readyForRetry lets GamePage show the defeat dialog in play.html. On the fifth return, the classroom stops combat and clears strokes. Professor.update finishes recoil and animates cached triangular fragments until defeatComplete is true. GamePage.showResult uses the same note for both outcomes with the boss’s victoryLine or defeatTaunt. The dialog keeps keyboard focus on the choices. Play again, Retry and R all call resetRun, which closes the dialog and replays the entrance. Practice Arena links to the drill.
 
-[Game dialogs](src/game-dialog.js) share keyboard and pointer handling. Pause and defeat have separate markup in play.html with shared notebook styles. Enter activates the focused action. Tab reveals keyboard focus and pointer movement returns to hover highlighting.
+[Game dialogs](src/game-dialog.js) share keyboard and pointer handling. Pause and the duel result have separate markup in play.html with shared notebook styles. Enter activates the focused action. Tab reveals keyboard focus and pointer movement returns to hover highlighting.
 
 [Pause menu](src/pause-menu.js) pauses training, the duel entrance and combat with Esc and cancels unfinished strokes. The DOM dialog can receive input while Phaser is paused. GamePage.playTime subtracts paused milliseconds from scene time so shot deadlines, platform expiry, cooldowns and respawn stay synchronized. Switching modes loads a new page.
 
