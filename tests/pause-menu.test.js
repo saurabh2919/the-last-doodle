@@ -1,7 +1,7 @@
-import { levels } from "../src/levels.js";
+import { levels } from "../src/levels.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setupPauseMenu } from "../src/pause-menu.js";
+import { setupPauseMenu } from "../src/pause-menu.ts";
 
 test("repeated practice pauses exclude only the time spent in the menu", t => {
   const resume = {}, change = {}, pause = { blur() {} };

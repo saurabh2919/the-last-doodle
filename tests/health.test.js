@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Health } from "../src/health.js";
+import { Health } from "../src/health.ts";
 
 test("retry waits for the fatal hit and erasure, then resets for a fresh duel", () => {
   const image = { setTexture() {}, setVisible() {} };

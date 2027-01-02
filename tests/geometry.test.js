@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ShrinkingPolygon, shapeContact } from "../src/bosses/geometry.js";
-import { classroom } from "../src/bosses/classroom.js";
-import { Parry } from "../src/parry.js";
+import { ShrinkingPolygon, shapeContact } from "../src/bosses/geometry.ts";
+import { classroom } from "../src/bosses/classroom.ts";
+import { Parry } from "../src/parry.ts";
 
 function scene(hp) {
   const graphics = {};

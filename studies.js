@@ -1,7 +1,7 @@
 // Coordinates use a 1100 x 500 page. Each character has its own local origin.
 const c = document.querySelector("canvas").getContext("2d");
 const { ink, paper, white, gold, red, teal, pink, local, shape, oval, line, sketch,
-  professor: drawProfessor } = globalThis.createSketch(c);
+  professor: drawProfessor } = studyArt.createSketch(c);
 const pi = Math.PI,
   sin = Math.sin;
 c.scale(2, 2);

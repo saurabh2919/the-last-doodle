@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Combat } from "../src/combat/combat.js";
-import { Parry } from "../src/parry.js";
+import { Combat } from "../src/combat/combat.ts";
+import { Parry } from "../src/parry.ts";
 
 test("the parry ring fades during the final 45 ms and disappears on expiry", () => {
   const combat = Object.create(Combat.prototype);

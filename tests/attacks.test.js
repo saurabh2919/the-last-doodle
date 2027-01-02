@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawEdgeArrows } from "../src/attacks/arrows.js";
-import { AimedShot } from "../src/attacks/aimed.js";
-import { BouncingShot, BouncingVolley } from "../src/attacks/bounce.js";
-import { LaneRain } from "../src/attacks/rain.js";
-import { GroundSweep } from "../src/attacks/sweep.js";
-import { classroom } from "../src/bosses/classroom.js";
+import { drawEdgeArrows } from "../src/attacks/arrows.ts";
+import { AimedShot } from "../src/attacks/aimed.ts";
+import { BouncingShot, BouncingVolley } from "../src/attacks/bounce.ts";
+import { LaneRain } from "../src/attacks/rain.ts";
+import { GroundSweep } from "../src/attacks/sweep.ts";
+import { classroom } from "../src/bosses/classroom.ts";
 
 // Stand in for the handful of Phaser methods these mechanics use.
 function image(x, y, texture) {

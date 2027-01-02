@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPatternPicker } from "../src/attacks/patterns.js";
-import { AttackScheduler } from "../src/combat/attack-scheduler.js";
-import { classroom } from "../src/bosses/classroom.js";
+import { createPatternPicker } from "../src/attacks/patterns.ts";
+import { AttackScheduler } from "../src/combat/attack-scheduler.ts";
+import { classroom } from "../src/bosses/classroom.ts";
 
 test("all six moves can open, with fewer pink attacks and more sweeps at lower HP", () => {
   for (const [hp, stars, polygons, sweeps] of [[5, 14, 14, 19], [4, 9, 9, 22], [3, 5, 5, 25], [2, 1, 1.75, 28], [1, 0.25, 0.75, 30]]) {
