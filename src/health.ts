@@ -1,4 +1,5 @@
 import type { GameScene } from "./shared/interfaces/scene.ts";
+import { FLOOR } from "./shared/constants/arena.ts";
 import { REDRAW_FRAMES } from "./art.ts";
 
 const MAX_HP = 3;
@@ -6,8 +7,7 @@ const UNWIND = 170,
   SCATTER = 540,
   REDRAW = 910,
   FINISH = 1370;
-export const SPAWN_X = 480,
-  SPAWN_Y = 437;
+export const SPAWN_X = 480;
 
 export class Health {
   hp = 0;
@@ -20,7 +20,7 @@ export class Health {
   constructor(scene: GameScene) {
     this.scene = scene;
     this.hearts = Array.from({ length: MAX_HP }, (_, i) =>
-      scene.add.image((scene.boss ? 34 : 350) + i * 36, scene.boss ? 24 : 42, "heart").setAngle(i * 6 - 6),
+      scene.add.image(34 + i * 36, 24, "heart").setAngle(i * 6 - 6),
     );
     this.smudge = scene.add.image(0, 0, "smudge");
   }
@@ -80,7 +80,7 @@ export class Health {
       s.sprite
         .setVisible(true)
         .setFlipX(false)
-        .setPosition(SPAWN_X, SPAWN_Y + s.body.halfHeight)
+        .setPosition(SPAWN_X, FLOOR)
         .setTexture("redraw" + Math.floor(progress * REDRAW_FRAMES));
     } else {
       s.resetRun();

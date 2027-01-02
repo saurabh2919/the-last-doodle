@@ -21,6 +21,11 @@ Before a long tuning or polish pass, record the current milestone, where work pa
 
 - Use strict, erasable TypeScript for playable code under src/. Put reusable contracts in shared/interfaces, enum-style values in shared/enums and shared values in shared/constants. Keep feature-specific settings with their feature. Include file extensions and use import type for type-only dependencies. Run `npm run typecheck` while editing. The production build includes this check.
 
+## Design for the whole game
+
+- Check how each change will work with another boss, arena or mode. Keep shared menus, tutorials and accessibility text independent of individual encounters. Put boss names, mechanics and tuning in the relevant encounter data or module.
+- Look for existing systems to reuse before adding code. When encounters share behavior, keep one implementation and configure the differences. Avoid speculative abstractions and preserve gameplay quality when optimizing.
+
 ## Choose the owner of a change
 
 - The Phaser scene in src/main.ts wires systems together, reads controls and coordinates resets. Keep movement and pose selection in src/player/movement.ts, level details in src/levels.ts and page controls in src/ui/play-page.ts. Keep detailed attack logic out of the scene.

@@ -20,9 +20,19 @@ The registry checks each boss against the [Boss interface](src/shared/interfaces
 
 ## Selecting a level
 
-[levels.ts](src/levels.ts) contains the course, drill and classroom data. Both pages call setupLevelLinks to fill in destinations for anchors with data-level. The title can read this data without importing Phaser. On play.html, selectLevel resolves the URL before Phaser starts. A known arena takes precedence over the drill. Unknown destinations default to the course unless a valid drill was requested.
+[levels.ts](src/levels.ts) contains the tutorial, course, drill and classroom data. Both pages call setupLevelLinks to fill in destinations for anchors with data-level. The title can read this data without importing Phaser. On play.html, selectLevel resolves the URL before Phaser starts. A known arena takes precedence over the drill. Unknown destinations default to the course unless a valid drill was requested.
 
-GamePage creates the boss from [the boss registry](src/bosses/registry.ts). [play-page.ts](src/ui/play-page.ts) applies the page title, accessible instructions, links and saved display preferences. [play.css](src/ui/play.css) styles the page and dialogs.
+GamePage creates the boss from [the boss registry](src/bosses/registry.ts). [play-page.ts](src/ui/play-page.ts) applies the page title, accessible instructions, links and saved display preferences. [play.css](src/ui/play.css) styles the game page. Both pages import [dialog.css](src/ui/dialog.css) for the shared notebook dialogs.
+
+## Opening tutorial
+
+Play Game opens a native dialog with classroom and tutorial links. The Tutorial menu item also links to `?drill=tutorial`. [Tutorial](src/tutorial/tutorial.ts) advances through seven objectives in the same Phaser scene. GamePage passes the outcome from Combat.update to Tutorial.update once per frame. The tutorial chooses when to call Combat.fireTrainingShot. The independent parry drill keeps its own launch schedule. Tutorial hits use the same knockback without a Health instance.
+
+Drawing.enabled opens input for the last two lessons. Dotted guides have no collision. A shield counts only when Drawing.blocks stops a shot, and a platform counts only when Scribble lands on a live horizontal line. The completion delay uses playTime, then opens the Restart or Main menu dialog. The two skip links use the classroom route from levels.ts.
+
+## Practice modes
+
+[StarCourse](src/practice/star-course.ts) owns ordered star collection and checks onDrawnPlatform from src/player/platform.ts, also used by the last tutorial lesson. It remembers whether Scribble left a line before dashing. [ParryDrill](src/practice/parry-drill.ts) plans volleys against a fixed point and reuses three sprites. It advances every shot, checks shields and returns the closest incoming shot to Combat.update for shared parry, damage and ink handling. A hit, completion or reset cancels pending launches.
 
 ## Follow one frame
 
@@ -32,7 +42,7 @@ GamePage creates the boss from [the boss registry](src/bosses/registry.ts). [pla
 4. **Show the result.** HitReaction handles knockback and protection. Health handles death. The scene updates the HUD. Phaser renders the objects at their current positions.
 5. **Retry.** GamePage.resetRun resets existing objects. The drill restarts automatically after death. At the point the drill starts redrawing, Health.readyForRetry lets GamePage show the defeat dialog in play.html. On the fifth return, the classroom stops combat and clears strokes. Professor.update finishes recoil and animates cached triangular fragments until defeatComplete is true. showResult in play-page.ts uses the same note for both outcomes with the boss’s victoryLine or defeatTaunt. The dialog keeps keyboard focus on the choices. Play again, Retry and R all call resetRun, which closes the dialog and replays the entrance. Practice Arena links to the drill.
 
-[Game dialogs](src/game-dialog.ts) share keyboard and pointer handling. Pause and the duel result have separate markup in play.html with shared notebook styles. Enter activates the focused action. Tab reveals keyboard focus and pointer movement returns to hover highlighting.
+[Game dialogs](src/game-dialog.ts) share keyboard and pointer handling. The × closes the start dialog in index.html. In play.html, the house icon on the pause and duel result dialogs returns to the title. Tutorial completion uses Main menu as its primary action. Enter activates the focused action. Tab reveals keyboard focus and pointer movement returns to hover highlighting.
 
 [Pause menu](src/pause-menu.ts) pauses training, the duel entrance and combat with Esc and cancels unfinished strokes. The DOM dialog can receive input while Phaser is paused. GamePage.playTime subtracts paused milliseconds from scene time so shot deadlines, platform expiry, cooldowns and respawn stay synchronized. Switching modes loads a new page.
 
@@ -79,6 +89,6 @@ Each drawing and its collision checks use the same points. During the warning, a
 
 Set dodgeBall.lowHp to choose when the wider spread begins. The optional dodgeBall style selects BouncingVolley in src/attacks/bounce.ts. AttackScheduler.advance runs the hand warning, then starts the wave with a fixed side and target. Each pooled ball uses BouncingShot.advance for its own bounce. The nearest ball supplies the contact and knockback direction. The first hit clears the wave. The shared pink sprite remains available for single shots and returns. Only striped drill balls check drawn shields in Combat. Polygon returns always use the pink texture.
 
-A bounce and a rain drop currently use an 18 px collision radius. Keep their artwork close to that size. The ruler sweep uses the displayed width and height of a bottom-centered sprite. Large transparent margins will cause early hits. [src/shared/constants/arena.ts](src/shared/constants/arena.ts) defines the 960 × 600 fight page, 48 px HUD and floor at y = 572. The triangle row tracks the floor to preserve fall time. The course and drill retain their 960 × 540 page and y = 472 floor. CSS fits the classroom canvas to the window while Phaser handles pointer coordinates. [src/paper.ts](src/paper.ts) draws the aged paper into the cached page texture using a private seed, independent of attack randomness.
+A bounce and a rain drop currently use an 18 px collision radius. Keep their artwork close to that size. The ruler sweep uses the displayed width and height of a bottom-centered sprite. Large transparent margins will cause early hits. [src/shared/constants/arena.ts](src/shared/constants/arena.ts) defines the 960 × 600 fight page, 48 px HUD and floor at y = 572. The triangle row tracks the floor to preserve fall time. The course and drill share those dimensions. In src/art.ts, page draws the paper and worn edges around either practice or classroom artwork. Practice ledges and drill launch points are measured from FLOOR to preserve jump and flight distances. CSS fits the canvas to the window while Phaser handles pointer coordinates. [src/paper.ts](src/paper.ts) draws the aged paper into the cached page texture using a private seed, independent of attack randomness.
 
 For a working example of alternate textures and a seven-HP test boss, see [tests/attacks.test.js](tests/attacks.test.js). It uses small stand-ins for Phaser objects. Run `node --test` to check the mechanics and use the browser for rendering, input and game feel.

@@ -11,18 +11,21 @@ npm ci
 npm run dev
 ```
 
-Vite opens the title screen. Play Game starts the classroom duel. Practice offers the star course and parry drill. Settings saves the FPS counter and practice control guide preferences in this browser. Esc returns from either submenu. If the browser stays closed, open the local URL printed by Vite and append one of these paths.
+Vite opens the title screen. Play Game opens a choice between Tutorial first and Play directly. Tutorial also has its own main menu button. Practice offers the star course and parry drill. Settings saves the FPS counter and practice control guide preferences in this browser. Esc returns from either submenu. Esc or the × closes the Play Game dialog. If the browser stays closed, open the local URL printed by Vite and append one of these paths.
 
 | Path | What you can play |
 | --- | --- |
-| `/play.html` | Collect three stars using jumps and dashes. |
-| `/play.html?drill=parry` | Reflect 10 pink stars with three hearts. Block or dodge striped shots. Losing all hearts restarts practice automatically. |
+| `/play.html?drill=tutorial` | Learn to move, jump, dash, parry, dodge, block a shot and stand on a drawn platform. Press R to start over. |
+| `/play.html` | Walk to the first star, jump onto the ledge, land on a drawn step, then dash from a drawn step to the last star. |
+| `/play.html?drill=parry` | Reflect 15 pink stars with three hearts. Two-ball volleys grow to three after five parries. Block or dodge striped shots. Losing all hearts restarts practice automatically. |
 | `/play.html?arena=classroom` | Parry pink stars with E, dodge the blue volley and dodge or shield against striped triangles. Jump the ruler. Dodge or shield against the three needles. Parry the pink polygon corners. Five returned hits win. Choose Play again after victory, Retry after defeat or Practice Arena after either result. |
 | `/studies.html` | Watch the animated character and boss studies. |
 
 In the classroom, Scribble draws itself at screen center and drops to the floor. On landing, the Professor descends and his name and health bar fade in. Controls unlock on GO after the countdown. Press R to replay the entrance and start a fresh duel.
 
 During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Land five test hits to see the victory sequence. Press R to reset. This shortcut is disabled in the normal arena and production builds.
+
+The tutorial repeats missed shots without taking hearts. For the shield lesson, drag down the dotted guide and release. The stripe waits until you draw. For the last lesson, draw across the dots, then hold Space to jump through the line and land on it. If the line disappears, try again with fresh ink. Completion offers Restart or Main menu. Skip tutorial during a lesson opens the classroom directly.
 
 ## Controls
 
@@ -32,16 +35,16 @@ During development, open `/play.html?arena=classroom&preview=damage` and press H
 | Space | Jump. Hold for more height. |
 | Shift | Dash in the direction Scribble faces |
 | E | Parry just before impact |
-| Left-click and drag, then release | Draw a straight line in parry practice or the boss arena |
+| Left-click and drag, then release | Draw a straight line during drawing lessons, either practice mode or the duel |
 | F | Toggle fullscreen in the classroom where supported. Browsers may use Esc to exit fullscreen. Click the pause icon to pause without leaving fullscreen. |
-| Esc | Pause or resume the star course, parry drill or duel |
+| Esc | Pause or resume the tutorial, star course, parry drill or duel |
 | R | Restart the current mode |
 
 ### Fight Professor Geometry
 
 The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Choose Retry or press R to start over. Practice Arena opens the parry drill.
 
-Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run. Use Main menu from the training header, pause menu or duel result to return to the title.
+Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run. To return to the title, use Main menu in the training footer or the house icon in the upper-right corner of the pause or duel result dialog.
 
 Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of hazards between pink targets is 4, 5, 5, 6 and 6 from full health to 1 HP.
 
@@ -63,6 +66,10 @@ Three yellow arrows flash at the edge where the ruler enters. Watch the striped 
 
 Shields cannot stop the polygon. Parrying a pink target breaks the shape and sends a star back to the Professor, earning ink as usual. Any five successful returns win.
 
+### Climb the star course
+
+Collect stars in order. After landing on the green ledge, drag along the dotted guides to draw steps. Hold Space to jump onto each one. Near the right end of the upper step, hold D and tap Shift to dash through the fourth star. If you fall, the ink refills when your lines expire.
+
 ### Try your first shield in parry practice
 
 Parry the first pink star to earn ink. Watch where the striped shot comes from. For a side attack, start a short vertical line at Scribble’s head height between him and the shot. Drag down toward the floor and **release before the shot reaches the line**. A trackpad click and drag works too. Starting on the floor or holding the preview open leaves Scribble exposed.
@@ -83,7 +90,7 @@ npm run build
 npm run preview
 ```
 
-Open the root page on the preview server. Select Practice and choose Star course. To check the build manually, collect the three stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
+Open the root page on the preview server. Select Practice and choose Star course. To check the build manually, collect the four stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
 
 ## Where to edit
 
@@ -95,9 +102,14 @@ Open the root page on the preview server. Select Practice and choose Star course
 | [src/player/platform.ts](src/player/platform.ts) | One-way collisions for drawn lines and course ledges |
 | [src/main.ts](src/main.ts) | Scene setup, physics, game loop and restarts |
 | [src/levels.ts](src/levels.ts) | Level selection from URLs, layouts, menu destinations and instructions |
+| [src/practice/star-course.ts](src/practice/star-course.ts) | Four stars, drawing guides and platform requirements |
+| [src/practice/parry-drill.ts](src/practice/parry-drill.ts) | Volley timing, origins, movement and shield collisions |
+| [src/tutorial/tutorial.ts](src/tutorial/tutorial.ts) | Lesson prompts, objectives, shots and dotted guides |
 | [src/player/movement.ts](src/player/movement.ts) | Running, jumping, dashing and pose selection |
-| [src/ui/play-page.ts](src/ui/play-page.ts) | Training links, display preferences and duel results |
-| [src/ui/play.css](src/ui/play.css) | Training, arena and dialog styles |
+| [src/ui/play-page.ts](src/ui/play-page.ts) | Training links, display preferences, tutorial completion and duel results |
+| [src/ui/play.css](src/ui/play.css) | Training and arena styles |
+| [src/ui/dialog.css](src/ui/dialog.css) | Shared notebook dialogs and corner controls |
+| [src/game-dialog.ts](src/game-dialog.ts) | Keyboard and pointer handling for dialogs |
 | [src/art.ts](src/art.ts) | Notebook, graphite strokes and cached animation frames |
 | [src/parry.ts](src/parry.ts) | Parry timing and contact rules |
 | [src/combat/combat.ts](src/combat/combat.ts) | Practice shots, combat outcomes, ring feedback and ink rewards |

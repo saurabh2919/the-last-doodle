@@ -1,3 +1,4 @@
+@import "./ui/dialog.css";
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -15,7 +16,7 @@ main {
   container-type: inline-size;
   box-shadow: 0 8px 22px #180c0899;
 }
-#page, .sketch, #hero, h1, nav, section { position: absolute; }
+#page, .sketch, #hero, h1, nav, main section { position: absolute; }
 #page { width: 100%; height: 100%; z-index: -1; }
 .sketch { width: 50%; right: 1.8%; top: 5%; }
 svg { position: relative; display: block; width: 100%; overflow: visible; }
@@ -39,7 +40,7 @@ h1 {
   width: 42%;
   margin: 0;
   text-align: center;
-  font: italic bold 7.25cqw/0.9 Georgia, serif;
+  font: italic bold 6.6cqw/0.9 Georgia, serif;
   letter-spacing: -0.055em;
   transform: rotate(-5deg);
 }
@@ -53,28 +54,28 @@ h1::after {
   content: "";
   display: block;
   margin: 1.3cqw auto;
-  width: 89%;
+  width: 81%;
   height: 1cqw;
   border-top: .45cqw solid;
   border-radius: 50%;
   transform: rotate(2deg);
 }
-nav, section {
+nav, main section {
   left: 16%;
   width: 29%;
   top: 53%;
   display: grid;
-  gap: 2.1cqw;
+  gap: 2.6cqw;
   font: bold 2.15cqw "Courier New", monospace;
 }
 [hidden] { display: none; }
-button, a, label {
+main :is(button, a, label) {
   display: flex;
   justify-content: center;
   align-items: center;
   color: inherit;
   border: .27cqw solid;
-  height: 6cqw;
+  height: 5.25cqw;
   border-radius: .55cqw;
   box-shadow: .35cqw .45cqw;
   background: #fff9e7;
@@ -83,7 +84,9 @@ button, a, label {
   cursor: pointer;
 }
 .primary { background: #ffca42; }
-:is(button, a, label):hover, :is(button, a):focus-visible, label:has(:focus-visible) {
+#home { top: 48%; left: 17%; width: 26%; gap: 2.7cqw; font-size: 2cqw; }
+#home > * { height: 4.75cqw; }
+main :is(button, a, label):hover, main :is(button, a):focus-visible, label:has(:focus-visible) {
   outline: max(1px, .22cqw) dashed;
   outline-offset: max(4px, .92cqw);
 }
@@ -92,12 +95,16 @@ input { width: 2.3cqw; height: 2.3cqw; accent-color: #14715f; }
 small { font-size: 1.45cqw; }
 @media (max-aspect-ratio: 4/5) {
   main { width: min(96vw, 62dvh); aspect-ratio: 2/3; }
-  h1 { width: 90%; left: 6%; top: 5%; font-size: 12cqw; }
-  h1::after { width: 72%; }
+  h1 { width: 90%; left: 6%; top: 5%; font-size: 11cqw; }
+  h1::after { width: 66%; }
   .sketch { width: 52%; right: 23%; top: 26%; }
-  nav, section { top: 68%; width: 62%; left: 21%; font-size: 4.5cqw; gap: 3.2cqw; }
-  button, a, label { height: 11cqw; border-width: .5cqw; box-shadow: .7cqw .8cqw; }
-  :is(button, a, label):hover, :is(button, a):focus-visible, label:has(:focus-visible) { outline-offset: 1.65cqw; }
+  nav, main section { top: 68%; width: 62%; left: 21%; font-size: 4.5cqw; gap: 4.5cqw; }
+  main :is(button, a, label) { height: 10cqw; border-width: .5cqw; box-shadow: .7cqw .8cqw; }
+  #home { top: 65%; left: 23%; width: 56%; gap: 4.5cqw; font-size: 4.2cqw; }
+  #home > * { height: 9cqw; }
+  main :is(button, a, label):hover, main :is(button, a):focus-visible, label:has(:focus-visible) { outline-offset: 1.65cqw; }
   input { width: 5cqw; height: 5cqw; }
   small { font-size: 2.6cqw; }
 }
+
+#start-game :is(a, button) { color: inherit; font-family: inherit; font-weight: bold; cursor: pointer; }

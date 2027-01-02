@@ -17,3 +17,12 @@ test("known arenas win over drills and unknown routes fall back to training", ()
   assert.equal(select("arena=constructor"), levels.course);
   assert.equal(select("arena=parry"), levels.course);
 });
+
+test("practice keeps its jump distances on the same page and floor as the duel", () => {
+  for (const mode of [levels.course, levels.parry]) {
+    assert.equal(mode.height, levels.classroom.height);
+    assert.deepEqual(mode.layout[0], levels.classroom.layout[0]);
+  }
+  const floor = levels.course.layout[0][1];
+  assert.deepEqual(levels.course.layout.map(([, y]) => floor - y), [0, 110]);
+});

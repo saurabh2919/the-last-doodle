@@ -112,6 +112,7 @@ function stroke(g: Phaser.GameObjects.Graphics, { x, y, dx, dy }: Segment) {
 export class Drawing {
   readonly emptyHint;
   readonly scene;
+  enabled = true;
   readonly top;
   readonly bottom;
   lines: Stroke[];
@@ -122,23 +123,23 @@ export class Drawing {
   constructor(scene: GameScene, emptyHint = "Parry a pink star to earn ink.") {
     this.emptyHint = emptyHint;
     this.scene = scene;
-    this.top = scene.boss ? HUD_HEIGHT + 8 : 96;
-    this.bottom = scene.boss ? FLOOR - 8 : 464;
+    this.top = scene.boss ? HUD_HEIGHT + 8 : FLOOR - 376;
+    this.bottom = FLOOR - 8;
     this.lines = [];
     this.preview = scene.add.graphics().setAlpha(0.48);
     scene.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
-      if (scene.intro?.active || scene.boss?.health.hp === 0) return;
+      if (!this.enabled || scene.intro?.active || scene.boss?.health.hp === 0) return;
       if (
         p.button === 0 &&
         p.y >= this.top &&
         p.y <= this.bottom &&
-        scene.health?.hp
+        scene.health?.hp !== 0
       )
         this.start = { x: p.x, y: p.y, id: p.id };
     });
     scene.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       if (this.start?.id !== p.id || p.button !== 0) return;
-      if (scene.health?.hp) {
+      if (this.enabled && scene.health?.hp !== 0) {
         const { parts, cost } = plan(this.start, p, scene, this);
         for (const part of parts) this.add(part);
         scene.combat.ink -= cost;

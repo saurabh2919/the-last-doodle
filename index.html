@@ -49,7 +49,8 @@
       </svg>
     </div>
     <nav id="home" aria-label="Main menu">
-      <a data-level="classroom" class="primary">Play Game</a>
+      <button id="play" class="primary" aria-haspopup="dialog">Play Game</button>
+      <a data-level="tutorial">Tutorial</a>
       <button data-open="practice">Practice</button>
       <button data-open="settings">Settings</button>
     </nav>
@@ -65,5 +66,16 @@
       <small role="status"></small>
     </section>
   </main>
+  <dialog id="start-game" aria-labelledby="start-heading">
+    <h2 class="note-heading" id="start-heading">Ready, Scribble?</h2>
+    <p>Practice your strokes or jump right in!</p>
+    <section>
+      <a data-level="tutorial">Tutorial first</a>
+      <a data-level="classroom" class="primary" autofocus>Play directly</a>
+    </section>
+    <button class="corner" aria-label="Back" title="Back (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4Q12 13 20 19M19 5Q11 12 5 20"/></svg>
+    </button>
+  </dialog>
   <script type="module" src="./src/title.ts"></script>
 </html>

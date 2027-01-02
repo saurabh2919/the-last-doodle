@@ -1,23 +1,23 @@
 # The Last Doodle — game design brief
 
 **Working title** · Ink & Eraser is another candidate.  
-**Status** · Playable movement course, parry drill and first playable classroom duel. The four art studies in studies.html include scripted boss combat.
+**Status** · Playable opening tutorial, movement course, parry drill and first playable classroom duel. The four art studies in studies.html include scripted boss combat.
 
 ## Resume after context compaction
 
 **Current milestone** · The classroom duel is playable from entrance through replay. The Professor’s six attacks, combinations and HP-based warnings are playable. The entrance, countdown, defeat, victory and replay are in place.
 
-**Resume here** · The title screen is playable. The architecture pass separated level definitions, movement, boss scheduling and page UI. The playable code now uses strict TypeScript throughout. See TYPESCRIPT_MIGRATION.md for the checklist. Next, connect Play Game to level selection, then build the opening tutorial and local progress. For now Play Game opens the classroom. Practice offers both training modes. Settings saves FPS and practice control guide visibility locally.
+**Resume here** · The title screen is playable. The architecture pass separated level definitions, movement, boss scheduling and page UI. The playable code now uses strict TypeScript throughout. See TYPESCRIPT_MIGRATION.md for the checklist. Practice now uses the same aged page and HUD layout as the classroom. The opening tutorial is playable. Next, design Captain Blackink’s blue ballpoint page and prototype his silhouette and first attack. Defer level selection and saved progress until at least two bosses are playable. Play Game offers Tutorial first or Play directly. Tutorial is also on the main menu. Completing it offers Restart or Main menu. Practice offers both training modes. Settings saves FPS and practice control guide visibility locally.
 
-> Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the three-star course and a 10-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 3 HP or below, watch for needles followed by a ruler and for stars paired with rain or a ruler. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
+> Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the four-star course and a 15-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 3 HP or below, watch for needles followed by a ruler and for stars paired with rain or a ruler. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
 
 The creator knows JavaScript and is learning game development. Explain changes using the relevant files and functions. Keep examples small enough to experiment with. The creator liked the parry timing and animations. Preserve those settings while testing new mechanics.
 
 ## Local development
 
 - Use Node.js (tested with 22.23.5). Run `npm ci` on a fresh checkout, then `npm run dev` to open the title screen through Vite. Run `npm run build` and `npm run preview` to test the production build.
-- Vite 7.3.8 and Phaser 3.90.0 with Arcade Physics and Canvas rendering at 960 × 540 for training and 960 × 600 for the classroom. src/main.ts handles controls and physics. src/levels.ts defines layouts and routes. src/art.ts prepares the notebook and cached animation frames.
-- Open `/play.html` for the movement course or `/play.html?drill=parry` for parry practice. Move with A/D or left/right arrows, hold Space for a higher jump, dash with Shift and restart with R. Collect three stars on the course. Tap E to parry in the drill, then left-drag to draw. The separate Canvas preview at `/studies.html` is driven by `studies.js` and hidden from player menus. Edit `src/` for playable mechanics. Vite generates `dist/`.
+- Vite 7.3.8 and Phaser 3.90.0 with Arcade Physics and Canvas rendering at 960 × 600 for both training and the classroom. src/main.ts handles controls and physics. src/levels.ts defines layouts and routes. src/art.ts prepares the notebook and cached animation frames.
+- Open `/play.html` for the movement course or `/play.html?drill=parry` for parry practice. Move with A/D or left/right arrows, hold Space for a higher jump, dash with Shift and restart with R. Collect four stars on the course. Tap E to parry in the drill, then left-drag to draw. The separate Canvas preview at `/studies.html` is driven by `studies.js` and hidden from player menus. Edit `src/` for playable mechanics. Vite generates `dist/`.
 - The training page ran at 59.3 FPS over six seconds in headless Chrome with GPU acceleration disabled on the development MacBook Air. Test again with drawing and boss attacks.
 
 ## Agreed direction
@@ -50,7 +50,7 @@ Give every attack a recognizable shape, motion or sound cue. The drill uses pink
 
 ## Proposed sketchbook journey
 
-These are concepts to draw from as the game grows. The first prototype needs only one page.
+The title, practice and classroom share an aged notebook. Practice has jump guides, pencil sketches and a green floor. The classroom has geometry diagrams and a ruler floor. For future pages, keep the HUD, interaction cues and sketchbook framing familiar while varying the medium, scenery and floor. The following encounters and signature moments are concepts.
 
 | Page and medium | Small enemies and hazards | Boss and signature moment |
 | --- | --- | --- |
@@ -71,13 +71,21 @@ Vary the rules through the medium. Graphite can be erased, charcoal crumbles und
 
 **Checks** — The production build passed. A headless Chrome check sampled 55 frames for each of the four initial-facing and attack-side combinations. No wrong-facing frames or false runs were observed. Earlier checks covered the three-star course, reflections, striped impacts, knockback, airborne slams and restart during freeze. These browser checks were temporary. The repeatable attack tests in tests/attacks.test.js run with `node --test` and use simulated objects.
 
+### First strokes
+
+Tutorial and Tutorial first open `/play.html?drill=tutorial`. The seven steps teach walking to a star, jumping to a high star, dashing through a star, parrying a pink shot, jumping a stripe, blocking a stripe and landing on a temporary line. A failed action repeats the lesson without losing hearts. Dotted guides follow Scribble before a drag. The shield shot waits for a released line. Ink refills for drawing retries in the tutorial and star course. Esc pauses, R restarts and Skip tutorial on the HUD or pause menu goes directly to the classroom.
+
+### Star course
+
+Walk to star one and jump onto the green ledge to collect star two. Drawing unlocks with a full ink tank. Follow the dotted guides and land on a drawn step at star three. Draw another step and dash from it through star four. A jump past the third star or walking across the fourth does not count. Failed attempts can be retried with fresh ink after the lines fade.
+
 ### Parry practice
 
 In both training modes, Esc or Pause opens the practice menu. Resume keeps progress and the remaining lifetimes of released lines. An unfinished drag is cancelled without spending ink. Switching between Star course and Parry practice starts a new run.
 
-Open `play.html?drill=parry` to reflect 10 stars. Adjust `PRACTICE_GOAL` in `src/shared/constants/parry.ts` to change the target. Tap E for a 55 px circle lasting 200 ms. Contact within the first 80 ms is perfect. Recovery takes 600 ms after expiry, 150 ms on success and zero for perfect timing. `src/parry.ts` handles timing and contact. `src/combat/attack-scheduler.ts` manages boss turns. `src/combat/combat.ts` handles incoming shots and ink rewards and calls `src/hit.ts` for knockback. Normal parries give 34 ink, perfect parries give 50, capped at 100. These rewards are provisional.
+Open `play.html?drill=parry` to reflect 15 stars. Adjust `PRACTICE_GOAL` in `src/shared/constants/parry.ts` to change the target. Tap E for a 55 px circle lasting 200 ms. Contact within the first 80 ms is perfect. Recovery takes 600 ms after expiry, 150 ms on success and zero for perfect timing. `src/parry.ts` handles timing and contact. `src/combat/attack-scheduler.ts` manages boss turns. `src/combat/combat.ts` handles incoming shots and ink rewards and calls `src/hit.ts` for knockback. Normal parries give 34 ink, perfect parries give 50, capped at 100. These rewards are provisional.
 
-The second shot of every four is striped. Dodge it or block it with a line. Attempting to parry it breaks the ring in red, knocks Scribble back and gives no ink or score. Normal parries flash green and perfect ones flash gold. The foot dust emitter sprays graphite from the contact point on the circle (15 particles for green, 30 for gold, 20 for red).
+At 0–4 parries, pairs arrive 700 ms or more apart at 370 px/s. Every other pair ends with a stripe. At 5 and 10 returns, three-ball volleys end with a stripe and speeds rise to 415 and 460 px/s. Minimum arrival gaps at the locked target fall to 600 and 520 ms. Five origins cover both sides, overhead and the diagonals. A hit clears the volley. Dodge it or block it with a line. Attempting to parry it breaks the ring in red, knocks Scribble back and gives no ink or score. Normal parries flash green and perfect ones flash gold. The foot dust emitter sprays graphite from the contact point on the circle (15 particles for green, 30 for gold, 20 for red).
 
 Hit reactions live in src/hit.ts. Side hits turn Scribble toward the source and push him away. Steep overhead hits squash and bounce him on the floor or drive him downward in the air. Contact starts a 50 ms physics freeze, 150 ms wince, 180 ms control lock and 750 ms protection. An airborne slam keeps control locked until landing if it takes longer. The alpha pulse signals protection. In practice, each hit or broken parry costs one heart after the protection check. Successful counters cost nothing.
 
@@ -91,9 +99,9 @@ A temporary Chrome test verified mouse input, ink spending, clipping across Scri
 
 ### Shield playtest notes
 
-**Release activates the shield.** A held preview has no collision. Start at y = 96–464 in practice or 56–564 in the classroom. Starting on the floor fails. Dragging down from above clamps the endpoint 8 px above the floor. Each drawable segment must be at least 8 px long.
+**Release activates the shield.** A held preview has no collision. Start at y = 196–564 in practice or 56–564 in the classroom. Starting on the floor fails. Dragging down from above clamps the endpoint 8 px above the floor. Each drawable segment must be at least 8 px long.
 
-Idle Scribble measures about 73 visible pixels tall across eight frames. His collision body is 70 px tall. The table uses the 960 × 540 practice canvas. In the classroom a full tank reaches 400 px vertically or horizontally in open space. Distances scale with the display.
+Idle Scribble measures about 73 visible pixels tall across eight frames. His collision body is 70 px tall. The table uses the 960 × 600 practice canvas. In the classroom a full tank reaches 400 px vertically or horizontally in open space. Distances scale with the display.
 
 | Ink available | Maximum uninterrupted stroke in open space | Approximate idle heights |
 | --- | ---: | ---: |
@@ -102,7 +110,7 @@ Idle Scribble measures about 73 visible pixels tall across eight frames. His col
 | Full tank (100%), horizontal | 400 px | 5.5 |
 | Full tank (100%), vertical | 368 px due to arena bounds | 5.0 |
 
-Simulated pointer drags in Chrome blocked left, right and overhead shots, including short and diagonal shields. A held preview, late release, empty tank, misplaced shield and floor start each allowed damage. With Scribble stationary at centre, the 310 px/s shots reach his hit area in roughly 0.9–1.3 seconds. A shield farther from Scribble has to be released earlier.
+Simulated pointer drags in Chrome blocked left, right and overhead shots, including short and diagonal shields. A held preview, late release, empty tank, misplaced shield and floor start each allowed damage. Those checks used the original 310 px/s drill. The tutorial retains that speed. A shield farther from Scribble has to be released earlier.
 
 The creator found trackpad blocking difficult. The browser checks establish collision behaviour only. Compare physical mouse and trackpad play before changing balance. Slow motion, a keyboard drawing shortcut, starting on the floor and blocking during the preview remain unimplemented options.
 
@@ -127,8 +135,8 @@ Only Professor Geometry is playable as an opponent. The other bosses are art stu
 
 ### Proposed next steps
 
-1. Add level selection, tutorial and local progress. Use the existing course and drill as the opening tutorial.
-2. Prepare a second encounter using the shared mechanics. Test its unique silhouette, warnings and collision sizes before adding more moves.
+1. Prepare Captain Blackink using the shared mechanics. Test his silhouette, warnings and collision sizes before adding more moves.
+2. Once two bosses are playable, introduce level selection and saved progress.
 
 ### Ongoing playtests and optional refinements
 
@@ -147,7 +155,7 @@ Prioritize game feel and readability over a strict download limit.
 
 On entry and R, the empty classroom holds for 140 ms. Scribble draws itself at (480, 300) over 720 ms and drops under normal gravity. Floor contact triggers the usual squash and dust. The Professor descends and focuses on Scribble over 800 ms while his name and health bar fade in. The handwritten 3, 2 and 1 each last 520 ms. At GO (about 3.8 s), controls unlock and the opener is selected. GO fades away before the first warning. The course, drill and damage preview skip the intro.
 
-The separate arena at `/play.html?arena=classroom` shares the movement, parry, hearts and drawing systems. The ruler sits 100 logical pixels lower than the practice floor. The duel starts with zero ink. Earn ink through the same parries as in practice.
+The separate arena at `/play.html?arena=classroom` shares the movement, parry, hearts and drawing systems. The ruler floor and the practice floor share the same height at y = 572. The duel starts with zero ink. Earn ink through the same parries as in practice.
 
 Professor Geometry floats to keep the floor clear. Future bosses can move differently and attack from any direction. Keep the circular parry and reuse shared projectile and collision code where it fits. The game and studies use the same professor art in src/sketch.ts. In src/bosses/professor.ts the body is cached at 40% scale. His eyes track Scribble and blink independently. He hovers at x = 506–714 and y = 136–150, with the bottom of the hovering sprite at most 194 px down the page. Touching the professor causes no damage.
 
@@ -193,25 +201,25 @@ Triangles start at 155 px/s. src/bosses/classroom.ts sets difficulty from the pr
 
 | HP | Incoming ball | Gap center target | Rain warning | Acceleration | Approximate fall time |
 | --- | --- | --- | --- | --- | --- |
-| 5 | 440 px/s | 300 px | 980 ms | 750 px/s² | 0.76 s |
-| 4 | 465 px/s | 310 px | 830 ms | 1010 px/s² | 0.68 s |
-| 3 | 515 px/s | 320 px | 710 ms | 1310 px/s² | 0.61 s |
-| 2 | 555 px/s | 330 px | 660 ms | 1780 px/s² | 0.54 s |
-| 1 | 610 px/s | 340 px | 590 ms | 2250 px/s² | 0.48 s |
+| 5 | 460 px/s | 300 px | 980 ms | 750 px/s² | 0.76 s |
+| 4 | 490 px/s | 310 px | 830 ms | 1010 px/s² | 0.68 s |
+| 3 | 540 px/s | 320 px | 710 ms | 1310 px/s² | 0.61 s |
+| 2 | 585 px/s | 330 px | 660 ms | 1780 px/s² | 0.54 s |
+| 1 | 640 px/s | 340 px | 590 ms | 2250 px/s² | 0.48 s |
 
 Released lines block them. Each triangle that reaches the ruler releases seven graphite particles at its landing point. The nearest unblocked triangle uses the shared hit and broken-parry logic. The wave uses reusable sprites. Only one pink star is active at a time.
 
-For a sweep, the professor raises his ruler with a yellow flash. In src/attacks/sweep.ts, three arrows appear only at the farther edge, pointing toward Scribble. The 176 × 48 px ruler crosses the floor after a warning. At 5 through 1 HP the warnings last 810, 740, 680, 650 and 570 ms and speeds are 725, 795, 880, 975 and 1075 px/s respectively. The ruler passes through drawn lines. Jump over it or stand on a horizontal platform. Contact uses the nearest point on the rectangle against the existing body or parry circle. A sweep can break a parry and costs at most one heart. Knockback follows the sweep.
+For a sweep, the professor raises his ruler with a yellow flash. In src/attacks/sweep.ts, three arrows appear only at the farther edge, pointing toward Scribble. The 176 × 48 px ruler crosses the floor after a warning. At 5 through 1 HP the warnings last 810, 740, 680, 650 and 570 ms and speeds are 760, 835, 925, 1025 and 1130 px/s respectively. The ruler passes through drawn lines. Jump over it or stand on a horizontal platform. Contact uses the nearest point on the rectangle against the existing body or parry circle. A sweep can break a parry and costs at most one heart. Knockback follows the sweep.
 
 Three striped needles appear near the firing hand. The center path targets Scribble’s position. The outer paths are parallel, offset 36 px on each side. The center needle fires first. The volley locks its timing and speed at the start of the warning.
 
 | HP | Warning | Gap between launches | Last launch from warning start | Flight speed |
 | --- | --- | --- | --- | --- |
-| 5 | 850 ms | 100 ms | 1050 ms | 635 px/s |
-| 4 | 620 ms | 75 ms | 770 ms | 700 px/s |
-| 3 | 400 ms | 50 ms | 500 ms | 780 px/s |
-| 2 | 350 ms | 35 ms | 420 ms | 885 px/s |
-| 1 | 280 ms | 25 ms | 330 ms | 970 px/s |
+| 5 | 850 ms | 100 ms | 1050 ms | 665 px/s |
+| 4 | 620 ms | 75 ms | 770 ms | 735 px/s |
+| 3 | 400 ms | 50 ms | 500 ms | 820 px/s |
+| 2 | 350 ms | 35 ms | 420 ms | 930 px/s |
+| 1 | 280 ms | 25 ms | 330 ms | 1020 px/s |
 
 A released line blocks each needle it crosses. Move or dash clear of all three paths. The first player hit or broken parry ends the volley for a maximum loss of one heart. The needles never bounce or track the player after locking.
 

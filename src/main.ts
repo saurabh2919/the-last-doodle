@@ -10,10 +10,12 @@ import { prepareArt } from "./art.ts";
 
 import { setupPauseMenu } from "./pause-menu.ts";
 import { setupPlayPage, setupResult, showResult } from "./ui/play-page.ts";
+import { StarCourse } from "./practice/star-course.ts";
+import { Tutorial } from "./tutorial/tutorial.ts";
 import { DuelIntro } from "./intro.ts";
 import { bosses } from "./bosses/registry.ts";
 import { Drawing } from "./drawing.ts";
-import { Health, SPAWN_X, SPAWN_Y } from "./health.ts";
+import { Health, SPAWN_X } from "./health.ts";
 import { HitReaction } from "./hit.ts";
 import { Combat } from "./combat/combat.ts";
 
@@ -21,6 +23,7 @@ const params = new URLSearchParams(location.search);
 const level = selectLevel(params);
 const arena = !!level.boss;
 const drill = level === levels.parry;
+const tutorial = level === levels.tutorial;
 const course = level === levels.course;
 const { layout } = level;
 const UPWARD = 270;
@@ -30,7 +33,7 @@ class GamePage extends Phaser.Scene implements GameScene {
   player!: Phaser.GameObjects.Zone;
   body!: Phaser.Physics.Arcade.Body;
   sprite!: Phaser.GameObjects.Image;
-  stars!: Phaser.GameObjects.Image[];
+  starCourse?: StarCourse;
   dust!: Phaser.GameObjects.Particles.ParticleEmitter;
   counter!: Phaser.GameObjects.Text;
   hint!: Phaser.GameObjects.Text;
@@ -41,6 +44,7 @@ class GamePage extends Phaser.Scene implements GameScene {
   health?: Health;
   boss?: Boss;
   intro?: DuelIntro;
+  tutorial?: Tutorial;
   drawing?: Drawing;
   result?: HTMLDialogElement;
   previewHit?: Phaser.Input.Keyboard.Key;
@@ -63,27 +67,22 @@ class GamePage extends Phaser.Scene implements GameScene {
     if (!keyboard) throw new Error("Gameplay requires Phaser keyboard input");
     const restart = () => this.resetRun();
     this.fpsLabel = setupPlayPage(level, restart);
-    prepareArt(this, { layout, height: level.height, arena, drill });
-    if (arena) {
-      this.result = setupResult(restart);
-      this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, level.height - HUD_HEIGHT);
-    }
+    prepareArt(this, { layout, height: level.height, arena, drill, tutorial });
+    if (arena || tutorial) this.result = setupResult(restart, tutorial);
+    this.physics.world.setBounds(0, HUD_HEIGHT, WIDTH, level.height - HUD_HEIGHT);
     this.add.image(0, 0, "page").setOrigin(0).setDepth(-2);
     if (level.boss) this.boss = new bosses[level.boss](this);
     const platforms = layout.map(([x, y, w]) => createPlatform(this, x, y, w));
-    this.stars = layout
-      .slice(1)
-      .map(([x, y, w]) => this.add.image(x + w / 2, y - 49, "star"));
     this.counter = this.add
-      .text(916, 32, "", { font: "bold 21px monospace", color: "#212839" })
-      .setOrigin(1, 0);
-    this.hint = this.add.text(95, 512, "", {
-      font: "bold 16px monospace",
+      .text(WIDTH - 30, 24, "", { font: "bold 18px monospace", color: "#212839" })
+      .setOrigin(1, 0.5);
+    this.hint = this.add.text(94, 117, "", {
+      font: "italic 19px Georgia",
       color: "#212839",
     });
     if (arena) {
       this.counter.setPosition(146, 24).setOrigin(0, 0.5).setFontSize(18);
-      this.hint.setPosition(262, 133).setOrigin(0.5).setFontSize(14);
+      this.hint.setPosition(262, 133).setOrigin(0.5).setFont("bold 14px monospace");
     }
     this.dustDirection = UPWARD;
     this.dust = this.add.particles(0, 0, "dust", {
@@ -95,7 +94,7 @@ class GamePage extends Phaser.Scene implements GameScene {
       alpha: { start: 0.75, end: 0 },
       rotate: { min: -45, max: 45 },
     });
-    this.player = this.add.zone(120, 432, 52, 70);
+    this.player = this.add.zone(120, FLOOR - 35, 52, 70);
     this.physics.add.existing(this.player);
     this.body = this.player.body as Phaser.Physics.Arcade.Body;
     this.body.setCollideWorldBounds(true);
@@ -106,13 +105,11 @@ class GamePage extends Phaser.Scene implements GameScene {
       this.previewHit = keyboard.addKey("H");
     }
     this.combat = new Combat(this, drill);
-    if (!course) {
-      this.health = new Health(this);
-      this.drawing = new Drawing(
-        this,
-        this.previewHit ? "Press R to refill ink." : undefined,
-      );
-    }
+    if (drill || arena) this.health = new Health(this);
+    this.drawing = new Drawing(this, course ? "Wait for the lines to fade for fresh ink."
+      : this.previewHit ? "Press R to refill ink." : undefined);
+    if (course) this.starCourse = new StarCourse(this, this.drawing);
+    if (tutorial) this.tutorial = new Tutorial(this, this.drawing, () => this.result?.showModal());
     if (arena && !this.previewHit) this.intro = new DuelIntro(this);
     setupPauseMenu(this, level);
     this.keys = keyboard.addKeys("A,D,LEFT,RIGHT,SPACE,SHIFT,R,E") as Controls;
@@ -133,7 +130,7 @@ class GamePage extends Phaser.Scene implements GameScene {
     else
       this.body.reset(
         drill ? SPAWN_X : 120,
-        arena ? FLOOR - this.body.halfHeight : SPAWN_Y,
+        FLOOR - this.body.halfHeight,
       );
     this.hint.setText("");
     this.boss?.reset();
@@ -149,8 +146,9 @@ class GamePage extends Phaser.Scene implements GameScene {
     this.dashEnd = this.readyAt = this.landEnd = this.jumpUntil = 0;
     this.lastGround = -Infinity;
     this.grounded = false;
-    this.stars.forEach((star) => star.setVisible(true));
+    this.starCourse?.reset();
     this.dust.killAll();
+    this.tutorial?.reset();
     if (this.intro) {
       this.counter.setText("INK 0%");
       this.intro.reset();
@@ -210,9 +208,10 @@ class GamePage extends Phaser.Scene implements GameScene {
       return;
     }
     this.drawing?.update(now);
-    this.combat.update(now, dt, pressed(k.E) && !stunned);
+    const outcome = this.combat.update(now, dt, pressed(k.E) && !stunned);
+    this.tutorial?.update(now, outcome);
     this.hit.animate(now);
-    if (course) this.updateStars(now, b);
+    this.starCourse?.update(now);
     if (this.boss && this.drawing) {
       this.counter.setText(`INK ${this.combat.ink}%`);
       if (!this.boss.health.hp) {
@@ -231,28 +230,6 @@ class GamePage extends Phaser.Scene implements GameScene {
       this.fpsLabel.textContent = Math.round(this.game.loop.actualFps) + " FPS";
       this.nextSample = now + 500;
     }
-  }
-  updateStars(now: number, b: Phaser.Physics.Arcade.Body) {
-    this.stars.forEach((star, i) => {
-      star.y = layout[i + 1][1] - 49 + 5 * Math.sin(now * 0.004 + i);
-      if (
-        star.visible &&
-        Math.abs(star.x - b.center.x) < 42 &&
-        Math.abs(star.y - b.center.y) < 51
-      ) {
-        star.setVisible(false);
-        this.dust.explode(16, star.x, star.y);
-      }
-    });
-    const count = this.stars.filter((s) => !s.visible).length;
-    this.counter.setText(count + " / 3 STARS");
-    this.hint.setText(
-      count === 3
-        ? "Page complete!   Press R to run again."
-        : now < this.readyAt
-          ? "Dash recharging…"
-          : "Dash ready   /   Hold Space for a higher jump.",
-    );
   }
   nextSample = 0;
   lastDust = 0;

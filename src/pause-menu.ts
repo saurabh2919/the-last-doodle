@@ -10,8 +10,13 @@ export function setupPauseMenu(scene: GameScene, level: Level) {
   const pause = element("#pause");
   const other = level === levels.parry ? levels.course : levels.parry;
   const change = element<HTMLAnchorElement>("#switch-mode", menu);
-  change.href = other.href;
-  change.textContent = scene.boss ? "Practice Arena" : other.name;
+  if (level === levels.tutorial) {
+    change.href = levels.classroom.href;
+    change.textContent = "Skip tutorial";
+  } else {
+    change.href = other.href;
+    change.textContent = scene.boss ? "Practice Arena" : other.name;
+  }
   element("#current-mode", menu).textContent = level.name;
 
   function open() {
@@ -43,9 +48,6 @@ export function setupPauseMenu(scene: GameScene, level: Level) {
     scene.events.once("shutdown", () => document.removeEventListener("keydown", toggleFullscreen, true));
   }
 
-  if (scene.boss) {
-    element("#arena-pause").onclick = open;
-  }
   pause.onclick = open;
   function onKey(event: KeyboardEvent) {
     if (event.key !== "Escape" || scene.result?.open) return;

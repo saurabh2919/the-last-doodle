@@ -4,27 +4,33 @@ import { PRACTICE_GOAL } from "./shared/constants/parry.ts";
 import type { Level, Platform } from "./shared/interfaces/level.ts";
 
 const ledges: Platform[] = [
-  [0, 472, WIDTH],
-  [202, 362, 182],
-  [463, 252, 165],
-  [712, 152, 166],
+  [0, FLOOR, WIDTH],
+  [307, FLOOR - 110, 190],
 ];
 
 // Keep menu data independent of Phaser so the title can use it too.
 export const levels = {
+  tutorial: {
+    name: "Opening tutorial",
+    title: "First strokes",
+    href: "./play.html?drill=tutorial",
+    height: HEIGHT,
+    layout: ledges.slice(0, 1),
+    instructions: "Follow the lessons or skip straight to the game. Press Escape to pause.",
+  },
   course: {
     name: "Star course",
     title: "Training",
     href: "./play.html",
-    height: 540,
+    height: HEIGHT,
     layout: ledges,
-    instructions: "Training page. Jump between notebook platforms to collect three stars.",
+    instructions: "Collect four stars in order. Walk, jump, draw platforms and dash from a drawn line.",
   },
   parry: {
     name: "Parry practice",
     title: "Training",
     href: "./play.html?drill=parry",
-    height: 540,
+    height: HEIGHT,
     layout: ledges.slice(0, 1),
     instructions: `Tap E just before contact to reflect ${PRACTICE_GOAL} pink stars. Drag to draw shields against stripes. Horizontal lines are platforms.`,
   },
@@ -49,6 +55,7 @@ export function selectLevel(params: URLSearchParams): Level {
   const arena = params.get("arena");
   const level: Level | undefined = isLevelId(arena) ? levels[arena] : undefined;
   if (level?.boss) return level;
+  if (params.get("drill") === "tutorial") return levels.tutorial;
   return params.get("drill") === "parry" ? levels.parry : levels.course;
 }
 

@@ -4,7 +4,7 @@ import { WIDTH } from "./shared/constants/arena.ts";
 import { agedPaper, wornEdges } from "./paper.ts";
 import { PRACTICE_GOAL } from "./shared/constants/parry.ts";
 
-interface PageOptions { layout: Platform[]; arena: boolean; drill: boolean; height: number }
+interface PageOptions { layout: Platform[]; arena: boolean; tutorial: boolean; drill: boolean; height: number }
 
 const ink = "#212839",
   paper = "#fff9e7";
@@ -22,43 +22,50 @@ function line(c: CanvasRenderingContext2D, d: string, width = 2, color = ink) {
   c.strokeStyle = color;
   c.stroke(new Path2D(d));
 }
-function page(c: CanvasRenderingContext2D, { layout, arena, drill }: PageOptions) {
-  if (arena) {
-    agedPaper(c);
-    classroom(c, layout[0]);
-    wornEdges(c);
-    return;
-  }
-  c.fillStyle = paper;
-  c.fillRect(0, 0, 960, 540);
-  for (let y = 25; y < 540; y += 28) line(c, "M0 " + y + "h960", 1, "#bdd6dc");
-  line(c, "M62 0v540 M68 0v540", 1, "#e9988b");
-  for (let y = 85; y < 540; y += 120) {
-    c.fillStyle = "#d8ccb4";
-    c.beginPath();
-    c.arc(29, y, 9, 0, Math.PI * 2);
-    c.fill();
+function page(c: CanvasRenderingContext2D, { layout, arena, drill, tutorial }: PageOptions) {
+  agedPaper(c);
+  if (arena) classroom(c, layout[0]);
+  else practice(c, layout, drill, tutorial);
+  wornEdges(c);
+}
+
+function practice(c: CanvasRenderingContext2D, layout: Platform[], drill: boolean, tutorial: boolean) {
+  c.fillStyle = "#b83c30";
+  if (!drill && !tutorial) {
+    c.font = "bold 15px monospace";
+    c.fillText("PRACTICE", 26, 30);
   }
   c.fillStyle = ink;
-  c.font = "bold italic 28px Georgia";
-  c.fillText(drill ? "Parry practice" : "Training page", 94, 52);
-  c.font = "italic 18px Georgia";
-  c.fillText(drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all three stars.", 95, 82);
-  line(c, "M93 60 Q172 55 264 61", 2, "#ce4935");
+  c.font = "bold italic 26px Georgia";
+  c.fillText(tutorial ? "First strokes" : drill ? "Parry practice" : "Star course", 148, 32);
+  line(c, `M147 38q53 -4 ${drill ? 161 : 130} 0`, 2, "#c73f33");
+  c.font = "bold italic 24px Georgia";
+  if (!tutorial) c.fillText(drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all four stars in order.", 94, 102);
+
   c.save();
-  c.globalAlpha = 0.26;
-  line(
-    c,
-    "M308 260 Q377 142 442 202 M422 198 L446 205 441 184 M507 110 l14 -47 13 20 50 -37 -26 59 -27 -17 M507 110 l24 -22 M584 46 l-50 37 M142 214 l7 19 18 7 -18 6 -7 19 -6 -19 -18 -6 18 -7Z",
-  );
-  line(c, "M646 410 l58 -95 57 95Z M675 410 v-15 h-18 M695 331 l12 10 8 -5");
-  c.font = "italic bold 25px Georgia";
-  c.fillText("a² + b² = c²", 736, 360);
+  c.globalAlpha = 0.24;
+  // A folded plane and looping trail in the blank corner of the sheet.
+  line(c, "M766 116l116 -45 -39 69 -28 -20 -16 17 -2 -20Z M797 117l85 -46 -67 49 -16 17");
+  c.setLineDash([6, 7]);
+  line(c, "M780 134C721 180 689 128 721 125S720 193 619 142", 1.6);
+  c.setLineDash([]);
+  // Pencil study with hatch marks and a pair of sketched stars.
+  line(c, "M737 484l25 -26 117 -54q12 2 11 19l-118 54Z M762 458l8 4 2 8v7 M770 462l112 -52 M772 470l116 -52 M860 413l10 19 M744 477l4 5 M673 497q23 -21 45 -4l-25 6 38 -11");
+  line(c, "M145 247l7 20 20 7 -20 6 -7 21 -7 -21 -20 -6 20 -7Z M182 229l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4Z");
+  if (drill) {
+    line(c, "M185 370q33 -6 49 -24 16 18 49 24 -3 68 -49 89 -46 -21 -49 -89Z M201 382l33 -18 32 18q-4 41 -32 61 -29 -20 -33 -61Z M216 401l14 13 23 -29");
+  } else if (!tutorial) {
+    c.setLineDash([6, 6]);
+    line(c, "M268 487Q278 397 349 408");
+    c.setLineDash([]);
+    line(c, "M335 395l16 13 -19 7", 3);
+  }
   c.restore();
   for (const [x, y, w] of layout) {
+    const depth = x === 0 ? 28 : 12;
     c.fillStyle = "#96cfc0";
-    c.fillRect(x, y, w, 12);
-    line(c, "M" + x + " " + y + "h" + w + "v12h-" + w + "Z", 3);
+    c.fillRect(x, y, w, depth);
+    line(c, `M${x} ${y}h${w}v${depth}h-${w}Z`, 3);
     for (let i = 7; i < w; i += 9)
       line(c, "M" + (x + i) + " " + (y + 2) + "l-6 8", 1, "#426368");
   }

@@ -1,4 +1,4 @@
-export const PRACTICE_GOAL = 10;
+export const PRACTICE_GOAL = 15;
 
 // Times are milliseconds. Cooldown starts when the attempt resolves.
 export const RADIUS = 55;

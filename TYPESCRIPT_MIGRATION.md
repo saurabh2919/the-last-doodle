@@ -1,6 +1,6 @@
 # TypeScript migration
 
-Work on feature/typescript. Keep the existing timings, artwork and controls. Check types and run relevant Node tests before continuing to each next step. Start browser checks only after the migration builds.
+The migration from feature/typescript is complete and merged into main. This checklist records the migration and its verification at the time of the merge.
 
 - [x] Shared interfaces, named values, constants and canvas art
 - [x] Attacks, boss behavior and health
@@ -17,4 +17,4 @@ Headless Chrome checked movement, jump, pause, parry, ink, shield blocking, plat
 
 The standalone studies script, build tools and Node tests remain JavaScript. All playable source is TypeScript. Manual mouse versus trackpad testing remains an optional playtest.
 
-Resume with level selection, tutorial and saved progress.
+The opening tutorial is playable. Resume with Captain Blackink. See GAME_BRIEF.md for the current roadmap.

@@ -1,3 +1,4 @@
+import { setupGameDialog } from "./game-dialog.ts";
 import { element } from "./ui/element.ts";
 import { setupLevelLinks } from "./levels.ts";
 import { agedPaper, wornEdges } from "./paper.ts";
@@ -5,6 +6,9 @@ import { scribble, REDRAW_FRAMES } from "./art.ts";
 import { readSettings, saveSettings } from "./settings.ts";
 
 setupLevelLinks();
+const start = setupGameDialog("#start-game");
+element("#play").onclick = () => start.showModal();
+element(".corner", start).onclick = () => start.close();
 const paper = element<HTMLCanvasElement>("#page").getContext("2d")!;
 paper.scale(2, 2);
 agedPaper(paper, { cover: true });

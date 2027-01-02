@@ -188,7 +188,7 @@ test("lower HP shortens the warning and launch intervals and increases flight sp
   s.boss.attacks = classroom;
   const volley = new AimedShot(s);
   for (const [hp, warning, gap, speed] of [
-    [5, 850, 100, 635], [4, 620, 75, 700], [3, 400, 50, 780], [2, 350, 35, 885], [1, 280, 25, 970],
+    [5, 850, 100, 665], [4, 620, 75, 735], [3, 400, 50, 820], [2, 350, 35, 930], [1, 280, 25, 1020],
   ]) {
     s.boss.health.hp = hp;
     volley.start(1000, 100);
@@ -239,7 +239,7 @@ test("only blue shots fire in staggered parallel lanes from the chosen hand", ()
   const volley = new BouncingVolley(s, 18);
   const pink = new BouncingShot(s.boss, 18);
   const shot = { ball: image(), feedback: { setText() {} } };
-  for (const [hp, speed] of [[5, 440], [4, 465], [3, 515], [2, 555], [1, 610]]) {
+  for (const [hp, speed] of [[5, 460], [4, 490], [3, 540], [2, 585], [1, 640]]) {
     s.boss.health.hp = hp;
     pink.launch(shot, { x: 480 }, 1);
     assert.equal(shot.ball.texture, "pinkStar");
