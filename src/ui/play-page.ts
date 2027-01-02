@@ -10,12 +10,19 @@ export function setupPlayPage(level: Level, restart: () => void) {
   document.body.classList.toggle("duel", !!level.boss);
   const tutorial = level === levels.tutorial;
   document.body.classList.toggle("tutorial", tutorial);
-  element("#skip").hidden = !tutorial;
+  element("#tutorial-home").hidden = !tutorial;
   document.title = "The Last Doodle · " + level.title;
   element("#game").setAttribute("aria-label", level.instructions);
-  element("#course").hidden = level === levels.course;
-  element("#mode").hidden = level === levels.parry;
-  element("#arena").hidden = !!level.boss;
+  const modes = element("#practice-modes");
+  modes.hidden = tutorial || !!level.boss;
+  for (const link of modes.querySelectorAll("a")) {
+    if (link.getAttribute("href") === level.href) {
+      link.setAttribute("aria-current", "page");
+      link.removeAttribute("href");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  }
   element("#reset").onclick = restart;
   const settings = readSettings();
   element("footer section").hidden = !settings.hints;

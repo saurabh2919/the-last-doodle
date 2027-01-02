@@ -16,7 +16,7 @@ export const levels = {
     href: "./play.html?drill=tutorial",
     height: HEIGHT,
     layout: ledges.slice(0, 1),
-    instructions: "Follow the lessons or skip straight to the game. Press Escape to pause.",
+    instructions: "Follow the lessons. Press Escape to pause, R to restart or choose Main menu to leave.",
   },
   course: {
     name: "Star course",

@@ -36,19 +36,27 @@ function practice(c: CanvasRenderingContext2D, layout: Platform[], drill: boolea
     c.fillText("PRACTICE", 26, 30);
   }
   c.fillStyle = ink;
-  c.font = "bold italic 26px Georgia";
-  c.fillText(tutorial ? "First strokes" : drill ? "Parry practice" : "Star course", 148, 32);
-  line(c, `M147 38q53 -4 ${drill ? 161 : 130} 0`, 2, "#c73f33");
+  if (tutorial) {
+    c.font = "bold italic 26px Georgia";
+    c.fillText("First strokes", 148, 32);
+    line(c, "M147 38q53 -4 130 0", 2, "#c73f33");
+  }
   c.font = "bold italic 24px Georgia";
-  if (!tutorial) c.fillText(drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all four stars in order.", 94, 102);
+  if (!tutorial) c.fillText(drill ? `Reflect ${PRACTICE_GOAL} stars. Block or dodge stripes.` : "Collect all four stars in order.", 94, 102, 480);
 
   c.save();
   c.globalAlpha = 0.24;
-  // A folded plane and looping trail in the blank corner of the sheet.
+  // Center the folded plane below the gap between the practice buttons.
+  c.save();
+  if (!tutorial) {
+    c.translate(WIDTH * .779, 151);
+    c.scale(.72, .72);
+    c.translate(-824, -105);
+  }
   line(c, "M766 116l116 -45 -39 69 -28 -20 -16 17 -2 -20Z M797 117l85 -46 -67 49 -16 17");
   c.setLineDash([6, 7]);
   line(c, "M780 134C721 180 689 128 721 125S720 193 619 142", 1.6);
-  c.setLineDash([]);
+  c.restore();
   // Pencil study with hatch marks and a pair of sketched stars.
   line(c, "M737 484l25 -26 117 -54q12 2 11 19l-118 54Z M762 458l8 4 2 8v7 M770 462l112 -52 M772 470l116 -52 M860 413l10 19 M744 477l4 5 M673 497q23 -21 45 -4l-25 6 38 -11");
   line(c, "M145 247l7 20 20 7 -20 6 -7 21 -7 -21 -20 -6 20 -7Z M182 229l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4Z");

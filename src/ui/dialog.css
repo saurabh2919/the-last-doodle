@@ -99,5 +99,6 @@ dialog .note-heading {
   text-underline-offset: .2em;
 }
 dialog .primary { background: #ffca42; }
-#repeat-tutorial { background: #fff9e7; }
+dialog [hidden] { display: none; }
+#repeat-tutorial, #restart-tutorial { background: #fff9e7; }
 #start-game section a { width: 39%; }

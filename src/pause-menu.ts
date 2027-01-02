@@ -6,14 +6,19 @@ import { setupGameDialog } from "./game-dialog.ts";
 
 // DOM controls stay usable while Phaser has suspended scene input and physics.
 export function setupPauseMenu(scene: GameScene, level: Level) {
-  const menu = setupGameDialog("#pause-menu");
+  const tutorial = level === levels.tutorial;
+  const menu = setupGameDialog("#pause-menu", event => {
+    if (tutorial && event.code === "KeyR" && !event.repeat) restartTutorial();
+  });
   const pause = element("#pause");
-  const other = level === levels.parry ? levels.course : levels.parry;
   const change = element<HTMLAnchorElement>("#switch-mode", menu);
-  if (level === levels.tutorial) {
-    change.href = levels.classroom.href;
-    change.textContent = "Skip tutorial";
+  const restart = element("#restart-tutorial", menu);
+  change.hidden = tutorial;
+  restart.hidden = !tutorial;
+  if (tutorial) {
+    restart.onclick = restartTutorial;
   } else {
+    const other = level === levels.course ? levels.parry : levels.course;
     change.href = other.href;
     change.textContent = scene.boss ? "Practice Arena" : other.name;
   }
@@ -24,6 +29,11 @@ export function setupPauseMenu(scene: GameScene, level: Level) {
     scene.drawing?.cancel();
     scene.sys.pause();
     menu.showModal();
+  }
+
+  function restartTutorial() {
+    resume();
+    scene.resetRun();
   }
 
   function resume() {

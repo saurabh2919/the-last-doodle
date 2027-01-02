@@ -12,7 +12,17 @@
       role="img"
       aria-label="Training page. Jump between notebook platforms to collect four stars."
     ></div>
-    <a id="skip" data-level="classroom" hidden>Skip tutorial →</a>
+    <a id="tutorial-home" href="./index.html" hidden>← Main menu</a>
+    <nav id="practice-modes" aria-label="Practice mode" hidden>
+      <a data-level="course">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.2 6.5 7.2 1-5.2 5 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.2-5 7.2-1Z"/></svg>
+        Star course
+      </a>
+      <a data-level="parry">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5Q3 18 12 22Q21 18 21 5Q16 5 12 2Z"/></svg>
+        Parry practice
+      </a>
+    </nav>
     <button id="pause" aria-label="Pause" title="Pause (Esc)"></button>
     </div>
     <dialog id="tutorial-result" aria-labelledby="tutorial-heading">
@@ -49,7 +59,7 @@
       </h2>
       <p id="result-message"></p>
       <section>
-        <a data-level="parry">Practice Arena</a>
+        <a data-level="course">Practice Arena</a>
         <button id="retry" autofocus>R · Retry</button>
       </section>
       <a class="corner" href="./index.html" aria-label="Main menu" title="Main menu">
@@ -73,7 +83,8 @@
       </h2>
       <p id="current-mode"></p>
       <section>
-        <a id="switch-mode"></a>
+        <a id="switch-mode" hidden></a>
+        <button id="restart-tutorial" hidden>R · Restart</button>
         <button id="resume" autofocus>Esc · Resume</button>
       </section>
       <a class="corner" href="./index.html" aria-label="Main menu" title="Main menu">
@@ -89,11 +100,7 @@
         ><b><kbd>Drag</kbd> Draw</b>
       </section>
       <nav>
-        <a href="./index.html">Main menu</a
-        ><a id="course" data-level="course" hidden>Star course</a
-        ><a id="mode" data-level="parry">Parry practice</a
-        ><a id="arena" data-level="classroom">Boss arena</a
-        >
+        <a href="./index.html">Main menu</a>
         <button id="reset">R · Restart</button>
       </nav>
       <output id="fps">Loading…</output>

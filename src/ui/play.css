@@ -31,7 +31,7 @@ button {
   background: #ffca42;
   cursor: pointer;
 }
-section, footer, nav {
+section, footer, footer nav {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -69,7 +69,46 @@ footer :is(a, button):hover { color: #ffda78; }
   }
 }
 .tutorial footer :is(section, nav) { display: none; }
-#skip {
+#practice-modes:not([hidden]) {
+  position: absolute;
+  top: 15.5%;
+  right: 3%;
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: 15cqw 18cqw;
+  gap: 2.2cqw;
+  white-space: nowrap;
+  font: bold italic 1.65cqw Georgia, serif;
+}
+#practice-modes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55cqw;
+  height: 3.55cqw;
+  border: .2cqw solid;
+  border-radius: .4cqw;
+  background: #fff9e7;
+  box-shadow: .15cqw .2cqw;
+  text-decoration: none;
+}
+#practice-modes svg {
+  width: 2.1cqw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+#practice-modes [aria-current] {
+  background: #ffca42;
+  box-shadow: .2cqw .25cqw;
+}
+#practice-modes a[href] { cursor: pointer; }
+#practice-modes a:focus-visible {
+  outline: .18cqw dashed;
+  outline-offset: .3cqw;
+}
+#tutorial-home {
   position: absolute;
   top: 4%;
   right: 3%;
@@ -77,7 +116,7 @@ footer :is(a, button):hover { color: #ffda78; }
   font: bold italic 2.1cqw Georgia;
   text-underline-offset: 0.18em;
 }
-#skip:hover, #skip:focus-visible { color: #b83c30; }
+#tutorial-home:hover, #tutorial-home:focus-visible { color: #b83c30; }
 #pause {
   position: absolute;
   display: grid;

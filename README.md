@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Vite opens the title screen. Play Game opens a choice between Tutorial first and Play directly. Tutorial also has its own main menu button. Practice offers the star course and parry drill. Settings saves the FPS counter and practice control guide preferences in this browser. Esc returns from either submenu. Esc or the × closes the Play Game dialog. If the browser stays closed, open the local URL printed by Vite and append one of these paths.
+Vite opens the title screen. Play Game opens a choice between Tutorial first and Play directly. Tutorial also has its own main menu button. Practice opens the star course directly. Use the Star course and Parry practice buttons in the upper-right of the arena to switch modes. The yellow button marks the current mode. Settings saves the FPS counter and practice control guide preferences in this browser. Esc returns from Settings. Esc or the × closes the Play Game dialog. If the browser stays closed, open the local URL printed by Vite and append one of these paths.
 
 | Path | What you can play |
 | --- | --- |
@@ -25,7 +25,7 @@ In the classroom, Scribble draws itself at screen center and drops to the floor.
 
 During development, open `/play.html?arena=classroom&preview=damage` and press H to send a test star from Scribble to the professor. This preview pauses incoming attacks and starts with full ink. Land five test hits to see the victory sequence. Press R to reset. This shortcut is disabled in the normal arena and production builds.
 
-The tutorial repeats missed shots without taking hearts. For the shield lesson, drag down the dotted guide and release. The stripe waits until you draw. For the last lesson, draw across the dots, then hold Space to jump through the line and land on it. If the line disappears, try again with fresh ink. Completion offers Restart or Main menu. Skip tutorial during a lesson opens the classroom directly.
+The tutorial repeats missed shots without taking hearts. For the shield lesson, drag down the dotted guide and release. The stripe waits until you draw. For the last lesson, draw across the dots, then hold Space to jump through the line and land on it. If the line disappears, try again with fresh ink. Completion offers Restart or Main menu. Choose Main menu at the top of a lesson to leave. The tutorial pause menu offers Restart and Resume. To start a fight from tutorial or practice, return to the title and choose Play Game → Play directly.
 
 ## Controls
 
@@ -42,7 +42,7 @@ The tutorial repeats missed shots without taking hearts. For the shield lesson, 
 
 ### Fight Professor Geometry
 
-The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Choose Retry or press R to start over. Practice Arena opens the parry drill.
+The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Professor’s five health segments sit above the action. The triangle row appears below his hover path. Choose Retry or press R to start over. Practice Arena opens the star course.
 
 Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run. To return to the title, use Main menu in the training footer or the house icon in the upper-right corner of the pause or duel result dialog.
 
@@ -90,7 +90,7 @@ npm run build
 npm run preview
 ```
 
-Open the root page on the preview server. Select Practice and choose Star course. To check the build manually, collect the four stars, switch to practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
+Open the root page on the preview server. Select Practice to open the star course. To check the build manually, collect the four stars, switch to Parry practice, parry a star, block a stripe and stand on a platform until it expires. Press R to confirm the ink, score and lines reset. In the classroom, return stars from both sides and check that each hit pushes the professor away from the contact point. Check that the three arrows appear only at the entry edge, a held jump clears the sweep and a failed parry costs one heart. The Node tests cover attack behavior with simulated game objects. Browser checks cover real input, rendering and physics.
 
 ## Where to edit
 
