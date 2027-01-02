@@ -7,23 +7,27 @@ export function createPatternPicker<HP extends number>(
 ) {
   let previous: string | undefined;
   let repeats = 0;
-  let hazards = 0;
-  let linked = false;
+  let hazardTurns = 0;
+  let paired = false;
+  let rest = false;
 
-  function record(name: string) {
+  function record(name: string, followUp = false) {
     repeats = name === previous ? repeats + 1 : 1;
     previous = name;
-    hazards = counters.includes(name) ? 0 : hazards + 1;
+    // Follow-ups affect repeat limits, but only the lead spends a turn.
+    if (counters.includes(name)) hazardTurns = 0;
+    else if (!followUp) hazardTurns++;
     return name;
   }
 
   function pick(hp: HP) {
-    linked = false;
+    rest = paired;
+    paired = false;
     const { maxHazards, maxRepeat = 1 } = rules(hp);
     const eligible = Object.entries(weights(hp)).filter(([name, weight]) => {
       if (weight <= 0) return false;
       if (counters.includes(name)) return name !== previous;
-      if (hazards >= maxHazards) return false;
+      if (hazardTurns >= maxHazards) return false;
       return name !== previous || repeats < maxRepeat;
     });
     let roll = random() * eligible.reduce((sum, [, weight]) => sum + weight, 0);
@@ -34,15 +38,15 @@ export function createPatternPicker<HP extends number>(
     throw new Error("No eligible boss attack at " + hp + " HP");
   }
 
-  // A clean dodge can lead straight into another warning. Keep sequences
-  // to two moves and never spend a guaranteed counter on an extra hazard.
-  pick.afterDodge = (hp: HP) => {
-    const { chains, maxHazards } = rules(hp);
-    const chain = previous === undefined ? undefined : chains?.[previous];
-    if (linked || !chain || hazards >= maxHazards || random() >= chain.chance)
-      return null;
-    linked = true;
-    return record(chain.next);
+  // A ruler can share even the final hazard turn before a guaranteed counter.
+  pick.sweepDelay = (hp: HP, lead: string) => {
+    const { pairedSweep } = rules(hp);
+    const delay = pairedSweep?.warningAfter[lead];
+    if (rest || paired || !pairedSweep || delay == null ||
+        random() >= pairedSweep.chance) return null;
+    paired = true;
+    record("sweep", true);
+    return delay;
   };
 
   // Called once when a compatible wave starts. A reserved star replaces
@@ -50,9 +54,10 @@ export function createPatternPicker<HP extends number>(
   pick.followUp = (hp: HP, lead: string) => {
     const { combo } = rules(hp);
     const delay = combo?.launchAfter?.[lead];
-    if (linked || !combo || delay == null || hazards < combo.minHazards || random() >= combo.chance)
+    if (rest || paired || !combo || delay == null || hazardTurns < combo.minHazards || random() >= combo.chance)
       return null;
-    record("bounce");
+    paired = true;
+    record("bounce", true);
     return { delay, overlap: combo.overlap };
   };
   return pick;

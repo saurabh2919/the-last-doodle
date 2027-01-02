@@ -31,7 +31,7 @@ const PHASES: Record<ClassroomHP, ClassroomPhase> = {
     acceleration: 750,
     bounceSpeed: 460,
     sweepSpeed: 760,
-    sweepWarning: 810,
+    sweepWarning: 770,
     aimedWarning: 850,
     aimedSpacing: 100,
     aimedSpeed: 665,
@@ -47,7 +47,7 @@ const PHASES: Record<ClassroomHP, ClassroomPhase> = {
     acceleration: 1010,
     bounceSpeed: 490,
     sweepSpeed: 835,
-    sweepWarning: 740,
+    sweepWarning: 700,
     aimedWarning: 620,
     aimedSpacing: 75,
     aimedSpeed: 735,
@@ -63,7 +63,7 @@ const PHASES: Record<ClassroomHP, ClassroomPhase> = {
     acceleration: 1310,
     bounceSpeed: 540,
     sweepSpeed: 925,
-    sweepWarning: 680,
+    sweepWarning: 640,
     aimedWarning: 400,
     aimedSpacing: 50,
     aimedSpeed: 820,
@@ -78,7 +78,7 @@ const PHASES: Record<ClassroomHP, ClassroomPhase> = {
     acceleration: 1780,
     bounceSpeed: 585,
     sweepSpeed: 1025,
-    sweepWarning: 650,
+    sweepWarning: 610,
     aimedWarning: 350,
     aimedSpacing: 35,
     aimedSpeed: 930,
@@ -93,7 +93,7 @@ const PHASES: Record<ClassroomHP, ClassroomPhase> = {
     acceleration: 2250,
     bounceSpeed: 640,
     sweepSpeed: 1130,
-    sweepWarning: 570,
+    sweepWarning: 530,
     aimedWarning: 280,
     aimedSpacing: 25,
     aimedSpeed: 1020,
@@ -106,29 +106,33 @@ const PHASES: Record<ClassroomHP, ClassroomPhase> = {
 // Timings are measured from the wave's release, including the star wind-up.
 const middle = {
   minHazards: 3, chance: 0.45,
-  launchAfter: { rain: 620, sweep: 1240 },
+  launchAfter: { rain: 620, sweep: 1240, aimed: 780 },
 };
 const finale = {
   minHazards: 4, chance: 0.8,
-  launchAfter: { rain: 260, sweep: 780 },
+  launchAfter: { rain: 260, sweep: 780, aimed: 600 },
   overlap: true,
 };
-const chains: PatternRules<Move>["chains"] = { aimed: { next: "sweep", chance: 0.35 } };
+// Start the ruler cue after aim locks, leaving time to dash before jumping.
+function pairedSweep(chance: number, dodgeBall: number, rain: number) {
+  return { chance, warningAfter: { aimed: 0, dodgeBall, rain } };
+}
+
 const RULES: Record<ClassroomHP, PatternRules<Move>> = {
   5: { maxHazards: 4 },
   4: { maxHazards: 5 },
-  3: { maxHazards: 5, combo: middle, chains },
-  2: { maxHazards: 6, maxRepeat: 2, combo: middle, chains },
-  1: { maxHazards: 6, maxRepeat: 2, combo: finale, chains: { aimed: { next: "sweep", chance: 0.6 } } },
+  3: { maxHazards: 5 },
+  2: { maxHazards: 6, maxRepeat: 2, combo: middle, pairedSweep: pairedSweep(0.43, 440, 120) },
+  1: { maxHazards: 6, maxRepeat: 2, combo: finale, pairedSweep: pairedSweep(0.6, 400, 80) },
 };
 
 // Relative weights before applying repeat and streak limits.
 const WEIGHTS: Record<ClassroomHP, Record<Move, number>> = {
   5: { bounce: 14, polygon: 14, rain: 18, aimed: 18, dodgeBall: 17, sweep: 19 },
   4: { bounce: 9, polygon: 9, rain: 20, aimed: 20, dodgeBall: 20, sweep: 22 },
-  3: { bounce: 5, polygon: 5, rain: 21, aimed: 21, dodgeBall: 23, sweep: 25 },
-  2: { bounce: 1, polygon: 1.75, rain: 22, aimed: 22, dodgeBall: 25.25, sweep: 28 },
-  1: { bounce: 0.25, polygon: 0.75, rain: 21, aimed: 21, dodgeBall: 27, sweep: 30 },
+  3: { bounce: 3, polygon: 5, rain: 21, aimed: 23, dodgeBall: 23, sweep: 25 },
+  2: { bounce: 0.6, polygon: 1.75, rain: 22, aimed: 22.4, dodgeBall: 25.25, sweep: 28 },
+  1: { bounce: 0.1, polygon: 0.75, rain: 21, aimed: 21.15, dodgeBall: 27, sweep: 30 },
 };
 
 // Health is a number at the scene boundary. Only living phases have attack data.

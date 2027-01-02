@@ -1,7 +1,7 @@
 export interface PatternRules<Move extends string> {
   maxHazards: number;
   maxRepeat?: number;
-  chains?: Partial<Record<Move, { next: Move; chance: number }>>;
+  pairedSweep?: { chance: number; warningAfter: Partial<Record<Move, number>> };
   combo?: {
     minHazards: number;
     chance: number;

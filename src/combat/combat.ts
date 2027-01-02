@@ -197,7 +197,7 @@ export class Combat {
     // still breaks a parry, including on the frame the star arrives.
     if (hazard && ball.visible && Math.hypot(hazard.x - x, hazard.y - y) > reach + (scheduler?.wave?.radius ?? 0))
       hazard = null;
-    const sweeping = hazard && this.sweep?.active;
+    const sweeping = hazard && this.sweep && hazard === this.sweep.contact;
     const projectile = hazard || ball;
     const shape = isShape(scheduler?.wave) ? scheduler.wave : null;
     const volley = scheduler?.wave instanceof BouncingVolley ? scheduler.wave : null;
@@ -205,11 +205,16 @@ export class Combat {
     const unparryable = shape ? hazard === shape.edge : !!hazard || striped;
     const distance = (hazard || (ball.visible && !returning)) && !this.scene.hit.protected(now)
       ? Math.hypot(projectile.x - x, projectile.y - y) : Infinity;
-    const result = p.resolve(now, distance, unparryable, hazard ? scheduler?.wave?.radius ?? 0 : BALL);
+    const result = p.resolve(now, distance, unparryable, hazard ? (sweeping ? 0 : scheduler?.wave?.radius ?? 0) : BALL);
     if (result && result !== ParryResult.Hit) this.impact(result, x, y, now, projectile);
     if (result === ParryResult.Hit || result === ParryResult.Broken) {
       outcome = "hit";
-      if (scheduler?.followUp || (scheduler?.wave && ball.visible)) {
+      if (scheduler && scheduler.sweepAt !== null && this.sweep) {
+        this.scene.hit.begin(now, sweeping ? this.sweep.direction : incoming?.vx ?? 0,
+          sweeping ? 0 : incoming?.vy ?? 1);
+        scheduler.interrupt(now, !!this.scene.health?.hp);
+        this.feedback.setText(sweeping ? this.sweep.style.hitMessage : "Dodge first!");
+      } else if (scheduler?.followUp || (scheduler?.wave && ball.visible)) {
         // A paired attack costs at most one heart.
         this.scene.hit.begin(now, sweeping ? this.sweep.direction : hazard ? 0 : this.vx,
           sweeping ? 0 : hazard ? 1 : this.vy);

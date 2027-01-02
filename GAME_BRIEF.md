@@ -9,7 +9,7 @@
 
 **Resume here** · The title screen is playable. The architecture pass separated level definitions, movement, boss scheduling and page UI. The playable code now uses strict TypeScript throughout. See TYPESCRIPT_MIGRATION.md for the checklist. Practice now uses the same aged page and HUD layout as the classroom. The opening tutorial is playable. Next, design Captain Blackink’s blue ballpoint page and prototype his silhouette and first attack. Defer level selection and saved progress until at least two bosses are playable. Play Game offers Tutorial first or Play directly. Tutorial is also on the main menu. Completing it offers Restart or Main menu. Practice opens the star course. The two buttons below the HUD highlight the active mode in yellow and let players switch modes. Settings saves FPS and practice control guide visibility locally.
 
-> Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the four-star course and a 15-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 3 HP or below, watch for needles followed by a ruler and for stars paired with rain or a ruler. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
+> Read README.md for setup and GAME_BRIEF.md for design history. The playable checkpoint includes the four-star course and a 15-parry drill with three hearts, automatic respawn, ink, shields and temporary platforms. The creator will try drawing with a mouse later. Preserve the practice difficulty, line length and parry timing until that feedback arrives. Professor Geometry hovers and tracks Scribble. Land five returns to win. Boss HP sets the weights for six moves. The shared picker also tracks recent attacks and limits the wait for a counter. At 2 HP or below, watch for a ruler during rain, needles or blue balls and for stars paired with rain, needles or a ruler. Each combination counts as one turn. At 1 HP the star can launch while the hazard is active. Dodge the blue X volley. Parry stars or either pink polygon corner. Dodge or shield the parallel volley. Hold Space to jump the ruler or stand on a drawn platform. Triangle rain accelerates. Find the unmarked gap and dash toward it, or draw a roof.
 
 The creator knows JavaScript and is learning game development. Explain changes using the relevant files and functions. Keep examples small enough to experiment with. The creator liked the parry timing and animations. Preserve those settings while testing new mechanics.
 
@@ -165,17 +165,17 @@ Any attack can open the duel. The Professor uses his current HP and recent move 
 | --- | --- | --- | --- | --- | --- | --- |
 | 5 | 14 | 14 | 18 | 18 | 17 | 19 |
 | 4 | 9 | 9 | 20 | 20 | 20 | 22 |
-| 3 | 5 | 5 | 21 | 21 | 23 | 25 |
-| 2 | 1 | 1.75 | 22 | 22 | 25.25 | 28 |
-| 1 | 0.25 | 0.75 | 21 | 21 | 27 | 30 |
+| 3 | 3 | 5 | 21 | 23 | 23 | 25 |
+| 2 | 0.6 | 1.75 | 22 | 22.4 | 25.25 | 28 |
+| 1 | 0.1 | 0.75 | 21 | 21.15 | 27 | 30 |
 
-At 5–3 HP the same attack cannot repeat immediately. At 2 or 1 HP a non-pink move can appear twice in a row. The same pink move never repeats immediately. After 4, 5, 5, 6 or 6 consecutive hazards at 5 through 1 HP respectively, the next move must be a reserved star or a weighted choice of star or polygon. Restart clears the move history.
+At 5–3 HP the same attack cannot repeat immediately. At 2 or 1 HP a non-pink move can appear twice in a row. The same pink move never repeats immediately. After 4, 5, 5, 6 or 6 consecutive turns without a pink target at 5 through 1 HP respectively, the next move must be a reserved star or a weighted choice of star or polygon. Restart clears the move history. Lower star weights also make polygons more likely when the picker must choose between the two pink targets.
 
-The duel has three stages. At 5–4 HP all attacks are independent. At 3–2 HP an independently selected rain or ruler that brings the hazard streak to at least three has a 45% chance to cue a star. Its warning (450 ms at 3 HP and 500 ms at 2 HP) can overlap the hazard. Launch occurs 620 ms after rain release or 1,240 ms after ruler release at the earliest, once the wave clears. At 1 HP the threshold is four and the chance is 80%. Launch occurs 260 ms after rain release or 780 ms after ruler release, while the hazard can still be moving. Paired rain targets the gap center. A ruler follow-up aims at Scribble. A hit before launch gives the star a fresh warning after recovery.
+At 5–3 HP all attacks are independent. At 2 and 1 HP the picker first checks whether to add a ruler to rain, needles or blue balls (43% and 60% respectively on eligible turns). The full ruler warning starts 120 or 80 ms after rain releases, with the first needle, or 440 or 400 ms after the first blue ball. Reach the gap or dodge, then jump. A hit clears both hazards.
 
-A clean needle dodge or block can immediately start a full ruler warning at 3–2 HP (35%) or 1 HP (60%). The streak cap takes precedence. A linked ruler cannot add a third move. Blue shots and polygons stay independent.
+If no ruler was added, rain, needles or a solo ruler can cue a pink star. At 2 HP, starting on the third hazard turn, the chance is 45%. Launch waits until the lead clears and at least 620, 780 or 1,240 ms respectively after release. At 1 HP, starting on the fourth hazard turn, the chance is 80%. Launch occurs 260, 600 or 780 ms after release even if the lead is active. Rain targets the gap center. Other stars aim at Scribble. A hit before launch gives the promised star a fresh warning after recovery.
 
-In 10,000 simulated fights with seed 73, every hazard avoided and every counter returned, the average number of attacks per HP was 2.74, 3.85, 4.41, 5.59 and 5.96 respectively, counting each part of a pair. The whole duel averaged 22.55 attacks. Actual play depends on misses, hits and movement.
+Each pair consumes one turn. A paired ruler affects repeat limits without advancing the wait for a pink target. A paired star resets that wait. Every pair is followed by a solo turn. Polygons stay independent.
 
 Outside combinations, the delay before the next warning uses the Professor’s remaining HP after impact. Times are in milliseconds. Polygon warnings use the longer of the outcome delay and the polygon minimum.
 
@@ -209,7 +209,7 @@ Triangles start at 155 px/s. src/bosses/classroom.ts sets difficulty from the pr
 
 Released lines block them. Each triangle that reaches the ruler releases seven graphite particles at its landing point. The nearest unblocked triangle uses the shared hit and broken-parry logic. The wave uses reusable sprites. Only one pink star is active at a time.
 
-For a sweep, the professor raises his ruler with a yellow flash. In src/attacks/sweep.ts, three arrows appear only at the farther edge, pointing toward Scribble. The 176 × 48 px ruler crosses the floor after a warning. At 5 through 1 HP the warnings last 810, 740, 680, 650 and 570 ms and speeds are 760, 835, 925, 1025 and 1130 px/s respectively. The ruler passes through drawn lines. Jump over it or stand on a horizontal platform. Contact uses the nearest point on the rectangle against the existing body or parry circle. A sweep can break a parry and costs at most one heart. Knockback follows the sweep.
+For a sweep, the professor raises his ruler with a yellow flash. In src/attacks/sweep.ts, three arrows appear only at the farther edge, pointing toward Scribble. The 176 × 48 px ruler crosses the floor after a warning. At 5 through 1 HP the warnings last 770, 700, 640, 610 and 530 ms and speeds are 760, 835, 925, 1025 and 1130 px/s respectively. The ruler passes through drawn lines. Jump over it or stand on a horizontal platform. Contact uses the nearest point on the rectangle against the existing body or parry circle. A sweep can break a parry and costs at most one heart. Knockback follows the sweep.
 
 Three striped needles appear near the firing hand. The center path targets Scribble’s position. The outer paths are parallel, offset 36 px on each side. The center needle fires first. The volley locks its timing and speed at the start of the warning.
 
@@ -233,7 +233,7 @@ Development preview at `/play.html?arena=classroom&preview=damage` disables inco
 
 ### Playtest goals
 
-The fight now includes two-move sequences. Chrome checks covered both overlapping star combinations from the center and both walls with zero ink. After shortening early warnings, the 3 HP rain sequence passed from all three positions. A separate playthrough cleared the needle-to-ruler sequence and won without losing a heart.
+Chrome checks covered rain with a ruler and needles with a star at 2 and 1 HP from the center and both walls. Scribble started with no ink, dodged the hazards and returned the stars without losing a heart.
 
 **Playtest target** — Can a new player tell which response to use, draw a useful shield while moving, and explain why they took a hit? Does landing a parry feel rewarding without an attack button? Tune those interactions before adding more bosses or polished art.
 

@@ -46,11 +46,13 @@ The classroom fills the available window at an 8:5 ratio. Hearts, ink and the Pr
 
 Both training modes share the practice page. Press Esc or click Pause to freeze play. Press Esc or choose Resume to continue. Switching modes starts a fresh run. To return to the title, use Main menu in the training footer or the house icon in the upper-right corner of the pause or duel result dialog.
 
-Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of hazards between pink targets is 4, 5, 5, 6 and 6 from full health to 1 HP.
+Any of the six attacks can open the fight. Only the Professor’s HP affects the base weights. Scribble’s hearts have no effect. At 2 or 1 HP, a non-pink move can appear twice in a row. As he loses health, expect faster attacks, shorter pauses, more ruler sweeps and fewer chances to parry. The maximum number of turns without a pink target is 4, 5, 5, 6 and 6 from full health to 1 HP.
 
-- **5–4 HP** · Learn each attack separately.
-- **3–2 HP** · Watch the Professor’s hand while jumping a ruler or escaping rain. A pink flash can warn of a star arriving after the hazard clears. Get ready to jump if the edge arrows appear immediately after the needles.
-- **1 HP** · The star can launch while the triangles or ruler are still moving. For paired rain, run and dash into the gap. The star aims there even if you shelter under a drawn roof. For a paired ruler, jump first and watch for the star on your way down.
+- **5–3 HP** · Learn each attack separately.
+- **2 HP** · Watch for edge arrows during rain, needles or blue balls. Reach the gap or dodge the volley, then jump the ruler. A pink flash during rain, needles or a ruler warns of a star after the hazard clears.
+- **1 HP** · The star can launch while the lead attack is still moving. During rain, dash into the gap where the star is aimed. After dodging needles or jumping the ruler, get ready to parry.
+
+Each combination counts as one turn and the next turn is solo. A shield can block needles or rain, but blue balls and the ruler pass through it.
 
 Watch the professor raise his ruler. Pink marks around one hand tell you where the star will launch. He aims at your horizontal position when he fires, except during paired rain, when he aims at the center of the gap. A distant shot can bounce off the floor before reaching you. If you dodge, the bounced star clears once it has passed you. Press E just before it touches Scribble, even if it comes from behind. You earn ink immediately. The professor loses a health segment when the returned star reaches him.
 

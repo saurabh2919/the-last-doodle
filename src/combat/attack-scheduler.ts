@@ -18,6 +18,7 @@ export class AttackScheduler {
   side = 0;
   nextShot = 0;
   wave: Wave | null = null;
+  sweepAt: number | null = null;
   followUp: { deadline: number; overlap?: boolean; aim?: Aim } | null = null;
   pickAttack: ReturnType<AttackSet["createAttackPicker"]> | null = null;
   nextAttack: string | null = null;
@@ -43,6 +44,8 @@ export class AttackScheduler {
   }
 
   clearWave() {
+    if (this.sweepAt !== null) this.waves.sweep.reset();
+    this.sweepAt = null;
     this.wave?.reset();
     this.wave = null;
   }
@@ -73,14 +76,13 @@ export class AttackScheduler {
   schedule(now: number, outcome: "dodge" | "returned" | "hurt") {
     const { attacks, health } = this.scene.boss;
     if (!health.hp || this.scene.previewHit || !this.pickAttack) return;
-    const linked = outcome === "dodge" && this.pickAttack.afterDodge?.(health.hp);
-    const next = linked || this.pickAttack(health.hp);
+    const next = this.pickAttack(health.hp);
     this.nextAttack = next;
     // nextShot is the launch deadline for a bounce and the warning start for waves.
     const { recovery } = attacks.phase(health.hp);
     const pause = next === "polygon"
       ? Math.max(recovery[outcome], recovery.beforePolygon ?? 0)
-      : linked ? 0 : recovery[outcome];
+      : recovery[outcome];
     this.nextShot = now + pause + shotWarning(this.scene.boss, next);
   }
 
@@ -109,10 +111,33 @@ export class AttackScheduler {
     return true;
   }
 
+  pairSweep(name: string, release: number) {
+    const delay = this.pickAttack?.sweepDelay?.(this.scene.boss.health.hp, name);
+    if (delay != null) this.sweepAt = release + delay;
+  }
+
   advance(now: number, dt: number, target: Aim, reach: number) {
     const wave = this.wave;
     const contact = wave?.advance(now, dt, reach) ?? null;
     if (wave && !wave.active) this.wave = null;
+
+    // The lead can disappear early (for example, into a shield). Keep
+    // the turn open until the ruler has also crossed the whole page.
+    if (this.sweepAt !== null) {
+      const sweep = this.waves.sweep;
+      if (now < this.sweepAt) return contact;
+      if (!sweep.active) sweep.start(now, target.x);
+      const bar = sweep.advance(now, dt, reach);
+      if (!sweep.active) {
+        this.sweepAt = null;
+        if (!this.wave) this.schedule(now, "dodge");
+      }
+      if (bar) {
+        const { x, y } = this.scene.body.center;
+        if (Math.hypot(bar.x - x, bar.y - y) <= reach) return bar;
+      }
+      return contact;
+    }
 
     // Keep the star and its lead on one turn. Only the star schedules
     // the next turn, even if a roof clears the lead early.
@@ -135,11 +160,13 @@ export class AttackScheduler {
     const next = this.nextAttack;
     if (!next || !this.pickAttack) return null;
     if (bounceStyle(boss.attacks, next)) {
-      this.fireShot(now, target, next, this.nextShot);
+      if (this.fireShot(now, target, next, this.nextShot) && next === "dodgeBall")
+        this.pairSweep(next, now);
     } else if (now >= this.nextShot) {
       this.shot.feedback.setText("");
       this.wave = this.waves[next];
       this.wave.start(now, target.x);
+      if (next === "aimed" || next === "rain") this.pairSweep(next, this.wave.release ?? now);
       const follow = this.pickAttack.followUp?.(boss.health.hp, next);
       if (follow && this.wave.release !== undefined) {
         this.followUp = {
